@@ -67,6 +67,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run env:init
+      # The seed script and stack tests import the shared packages from their built output.
+      - run: npm run build:packages
       - name: Build and start the core profile
         run: docker compose up -d --build --wait
       - name: Gateway health
