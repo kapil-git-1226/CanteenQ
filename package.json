@@ -22,7 +22,9 @@
     "format:check": "prettier --check .",
     "typecheck": "npm run build:packages && npm run typecheck --workspaces --if-present && tsc -p tests/tsconfig.json --noEmit",
     "test": "npm run build:packages && npm run test --workspaces --if-present",
+    "seed:demo": "node scripts/seed-demo.mjs",
     "test:integration": "vitest run --config tests/integration/vitest.config.ts",
+    "test:stack": "vitest run --config tests/stack/vitest.config.ts",
     "test:persistence": "node scripts/verify-persistence.mjs",
     "dev": "node scripts/dev.mjs",
     "new:service": "node scripts/new-service.mjs"

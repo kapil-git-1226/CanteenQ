@@ -16,6 +16,13 @@ export interface BaseAppOptions {
   /** CORS allowlist. Omit for internal services that are never called by browsers. */
   corsOrigins?: string[];
   jsonLimit?: string;
+  /**
+   * Parse JSON bodies (default true). The gateway disables this: proxied bodies must reach the
+   * owning service untouched (and webhooks need the raw bytes for signature checks).
+   */
+  parseJson?: boolean;
+  /** Express `trust proxy` setting. Leave unset unless behind a known reverse proxy. */
+  trustProxy?: boolean | number | string;
 }
 
 /**
@@ -25,6 +32,7 @@ export interface BaseAppOptions {
 export function createBaseApp(options: BaseAppOptions): Express {
   const app = express();
   app.disable('x-powered-by');
+  if (options.trustProxy !== undefined) app.set('trust proxy', options.trustProxy);
   app.use(requestIdMiddleware);
   app.use(
     pinoHttp({
@@ -44,7 +52,7 @@ export function createBaseApp(options: BaseAppOptions): Express {
   if (options.corsOrigins && options.corsOrigins.length > 0) {
     app.use(cors({ origin: options.corsOrigins, credentials: true }));
   }
-  app.use(express.json({ limit: options.jsonLimit ?? '100kb' }));
+  if (options.parseJson !== false) app.use(express.json({ limit: options.jsonLimit ?? '100kb' }));
   app.use(createHealthRouter(options.service, options.checks ?? [], options.lifecycle));
   return app;
 }

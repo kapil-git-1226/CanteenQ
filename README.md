@@ -1,11 +1,62 @@
 # CanteenQ
 
 Campus canteen preorder platform, built as a microservices monorepo. `planning.md` is the single
-source of truth. This repository is at **Phase 0 (architecture, infrastructure and tooling)**: a
-reproducible skeleton with no business features yet.
+source of truth. This repository is at **Phase 1 (gateway and auth)** on top of the Phase 0 skeleton.
+Identity works end to end; there are no ordering features yet.
 
 > Microservices add latency and operational weight, and a single campus does not need them. They are
 > a deliberate learning goal. See `docs/adr/`.
+
+## What Phase 1 adds
+
+- **Auth service:** register (students only), login, rotating refresh with reuse detection, logout,
+  `/auth/me`, admin user list, staff creation, user blocking. ES256 access tokens, bcrypt cost 12.
+- **Gateway:** explicit route allowlist, bearer validation, header sanitising, per-class rate limits,
+  fail-closed account-status check on mutations, request-ID propagation. `/internal/*` is never routed.
+- **Frontend:** login and register with validation and animated errors, in-memory access token,
+  single-flight refresh (Web Locks across tabs, 409 retry), protected role routes, role-specific shells.
+- Design record: `docs/adr/0006-authentication-and-sessions.md`.
+
+### Demo accounts
+
+```bash
+npm run seed:demo        # idempotent, refuses to run in production
+```
+
+| Role    | Email                                                | Notes                          |
+| ------- | ---------------------------------------------------- | ------------------------------ |
+| admin   | `admin@canteenq.local`                               | all outlets                    |
+| staff   | `staff@canteenq.local`                               | bound to outlet `main-canteen` |
+| student | `student1@canteenq.local`, `student2@canteenq.local` |                                |
+
+The shared password is generated into your git-ignored `.env` as `DEMO_PASSWORD`. It is not stored in
+the repository. Sign in at <http://localhost:5173/login>.
+
+### Auth API (through the gateway, prefix `/api/v1`)
+
+| Route                                                                   | Access                               |
+| ----------------------------------------------------------------------- | ------------------------------------ |
+| `POST /auth/register`, `/auth/login`                                    | public, rate limited, student only   |
+| `POST /auth/refresh`, `/auth/logout`                                    | refresh cookie, allowed-Origin check |
+| `GET /auth/me`                                                          | bearer                               |
+| `GET /admin/users`, `POST /admin/staff`, `PATCH /admin/users/:id/block` | admin only                           |
+
+Error shape: `{ "success": false, "error": { "code", "message", "details?" }, "requestId" }`. Specific
+reasons (for example `ACCOUNT_BLOCKED`, `REFRESH_IN_PROGRESS`, `TOKEN_REUSED`) are in `error.details.reason`.
+
+### Stack tests
+
+`npm run test:stack` drives the real gateway and containers (login for every role, rotation and reuse,
+blocking, header spoofing, internal routes unreachable, auth port not published). It needs the full
+stack and the seed:
+
+```bash
+docker compose up -d --build --wait
+npm run seed:demo
+npm run test:stack
+```
+
+The gateway allows 40 auth requests per minute per IP by default (`RATE_LIMIT_AUTH_LIMIT` in `.env`).
 
 ## What exists in Phase 0
 
@@ -83,9 +134,13 @@ npm run typecheck
 npm test                    # unit tests: all packages, services and the frontend
 npm run test:integration    # needs: docker compose up -d --wait mongodb rabbitmq && docker compose run --rm mongo-init
 npm run test:persistence    # restarts mongodb and rabbitmq, verifies data survived
+npm run test:stack          # live stack: see "Stack tests" above
 ```
 
-Scripts from planning.md section 3 that do not exist yet (`seed:demo`, `test:e2e`,
+`npm run test:integration` also covers the auth service and the gateway against the real MongoDB
+(in-process apps, so only `mongodb` and `rabbitmq` need to be running).
+
+Scripts from planning.md section 3 that do not exist yet (`test:e2e`,
 `test:concurrency`, `test:faults`, `test:load`) are added in the phase that implements them. They are
 intentionally not stubbed.
 

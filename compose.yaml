@@ -117,6 +117,14 @@ services:
       PAYMENT_URL: ${PAYMENT_URL:-}
       NOTIFICATION_URL: ${NOTIFICATION_URL:-}
       ANALYTICS_URL: ${ANALYTICS_URL:-}
+      JWT_PUBLIC_KEY_PATH: /run/keys/public/access-public.pem
+      SERVICE_PRIVATE_KEY_PATH: /run/secrets/service-private.pem
+      RATE_LIMIT_AUTH_LIMIT: ${RATE_LIMIT_AUTH_LIMIT:-40}
+    volumes:
+      # Public keys only, plus the gateway's own service-signing key. The access-token private key
+      # is mounted into the auth service alone.
+      - ./.secrets/keys/public:/run/keys/public:ro
+      - ./.secrets/keys/private/api-gateway.pem:/run/secrets/service-private.pem:ro
     ports:
       - '4000:4000'
     healthcheck: &hc-4000
@@ -143,6 +151,17 @@ services:
       PORT: 4001
       MONGODB_URI: mongodb://${MONGO_AUTH_USER}:${MONGO_AUTH_PASSWORD}@mongodb:27017/canteenq_auth?replicaSet=rs0&authSource=canteenq_auth
       RABBITMQ_URL: amqp://${RABBITMQ_AUTH_USER}:${RABBITMQ_AUTH_PASSWORD}@rabbitmq:5672/${RABBITMQ_VHOST}
+      CLIENT_ORIGIN: ${CLIENT_ORIGIN:-http://localhost:5173}
+      JWT_PRIVATE_KEY_PATH: /run/secrets/access-private.pem
+      JWT_PUBLIC_KEY_PATH: /run/keys/public/access-public.pem
+      SERVICE_PUBLIC_KEYS_DIR: /run/keys/public
+      BCRYPT_COST: ${BCRYPT_COST:-12}
+      # Local plain-HTTP development only. Production must serve HTTPS and run with NODE_ENV=production,
+      # which forces Secure cookies and rejects COOKIE_SECURE=false.
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    volumes:
+      - ./.secrets/keys/public:/run/keys/public:ro
+      - ./.secrets/keys/private/access-private.pem:/run/secrets/access-private.pem:ro
     healthcheck:
       test:
         [

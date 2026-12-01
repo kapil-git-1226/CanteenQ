@@ -1,13 +1,74 @@
-import type { ReactElement } from 'react';
+import { Route } from 'react-router-dom';
+import { AppShell } from './components/layout/AppShell';
+import { AnimatedOutlet } from './components/layout/AnimatedOutlet';
+import { RoleShell } from './components/layout/RoleShell';
+import { ProtectedRoute, PublicOnlyRoute, RoleRedirect } from './features/auth/ProtectedRoute';
+import { AdminHomePage } from './pages/admin/AdminHomePage';
 import { DesignPage } from './pages/public/DesignPage';
 import { FoundationPage } from './pages/public/FoundationPage';
+import { LoginPage } from './pages/public/LoginPage';
+import { RegisterPage } from './pages/public/RegisterPage';
+import { StaffHomePage } from './pages/staff/StaffHomePage';
+import { ProfilePage } from './pages/student/ProfilePage';
+import { StudentHomePage } from './pages/student/StudentHomePage';
 
-export interface AppRoute {
-  path: string;
-  element: ReactElement;
-}
+/** Route tree. Role areas are guarded client-side; the API enforces the same rules server-side. */
+export const appRoutes = (
+  <>
+    <Route path="/" element={<RoleRedirect />} />
 
-export const routes: AppRoute[] = [
-  { path: '/', element: <FoundationPage /> },
-  { path: '/design', element: <DesignPage /> },
-];
+    <Route element={<AnimatedOutlet />}>
+      <Route
+        path="/login"
+        element={
+          <PublicOnlyRoute>
+            <LoginPage />
+          </PublicOnlyRoute>
+        }
+      />
+      <Route
+        path="/register"
+        element={
+          <PublicOnlyRoute>
+            <RegisterPage />
+          </PublicOnlyRoute>
+        }
+      />
+    </Route>
+
+    <Route element={<AppShell />}>
+      <Route path="/status" element={<FoundationPage />} />
+      <Route path="/design" element={<DesignPage />} />
+      <Route path="*" element={<p role="alert">Page not found.</p>} />
+    </Route>
+
+    <Route
+      element={
+        <ProtectedRoute roles={['student']}>
+          <RoleShell role="student" />
+        </ProtectedRoute>
+      }
+    >
+      <Route path="/app" element={<StudentHomePage />} />
+      <Route path="/app/profile" element={<ProfilePage />} />
+    </Route>
+    <Route
+      element={
+        <ProtectedRoute roles={['staff']}>
+          <RoleShell role="staff" />
+        </ProtectedRoute>
+      }
+    >
+      <Route path="/staff" element={<StaffHomePage />} />
+    </Route>
+    <Route
+      element={
+        <ProtectedRoute roles={['admin']}>
+          <RoleShell role="admin" />
+        </ProtectedRoute>
+      }
+    >
+      <Route path="/admin" element={<AdminHomePage />} />
+    </Route>
+  </>
+);

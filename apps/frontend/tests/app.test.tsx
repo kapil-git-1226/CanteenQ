@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
+import { useAuthStore } from '../src/store/auth';
 
 function renderAt(path: string) {
   return render(
@@ -23,12 +24,13 @@ const healthy = () =>
     { status: 200 },
   );
 
+beforeEach(() => useAuthStore.getState().clearSession());
 afterEach(() => vi.unstubAllGlobals());
 
-describe('app shell', () => {
+describe('public pages', () => {
   it('shows a loading skeleton, then service status from the gateway', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(healthy()));
-    renderAt('/');
+    renderAt('/status');
     expect(screen.getByLabelText(/loading service status/i)).toBeInTheDocument();
     expect(await screen.findByText('auth')).toBeInTheDocument();
     expect(screen.getByText('up')).toBeInTheDocument();
@@ -41,7 +43,7 @@ describe('app shell', () => {
       .mockRejectedValueOnce(new Error('network'))
       .mockResolvedValue(healthy());
     vi.stubGlobal('fetch', fetchMock);
-    renderAt('/');
+    renderAt('/status');
     expect(await screen.findByRole('alert')).toHaveTextContent(/unreachable/i);
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(screen.getByText('auth')).toBeInTheDocument());
@@ -49,7 +51,6 @@ describe('app shell', () => {
   });
 
   it('renders the palette on /design with every token swatch', () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(healthy()));
     renderAt('/design');
     expect(screen.getByRole('heading', { name: /design tokens/i })).toBeInTheDocument();
     for (const t of ['cream', 'maroon', 'saffron', 'olive', 'terracotta', 'line']) {
@@ -57,21 +58,18 @@ describe('app shell', () => {
     }
   });
 
-  it('wraps routes in the page transition', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(healthy()));
+  it('wraps routes in the page transition', () => {
     renderAt('/design');
     expect(screen.getByTestId('page-transition')).toBeInTheDocument();
   });
 
   it('has an accessible primary nav and a theme switch', () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(healthy()));
     renderAt('/design');
     expect(screen.getByRole('navigation', { name: 'Primary' })).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: /dark mode/i })).toBeInTheDocument();
   });
 
   it('renders a not-found message for unknown routes', () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(healthy()));
     renderAt('/nope');
     expect(screen.getByRole('alert')).toHaveTextContent(/not found/i);
   });

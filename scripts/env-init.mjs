@@ -6,11 +6,12 @@
  *   npm run env:init -- --force regenerate everything (breaks existing volumes: see README)
  *
  * Writes (all git-ignored):
+ *   .secrets/keys/{private,public}/*.pem    ES256 access-token and per-service signing keys
  *   .env                                     compose variables and per-service credentials
  *   infrastructure/mongodb/keyfile           replica-set keyfile
  *   infrastructure/rabbitmq/definitions.json vhost, users (salted hashes) and permissions
  */
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, generateKeyPairSync, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, chmodSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -69,6 +70,10 @@ for (const svc of Object.keys(MONGO_SERVICES)) {
   ensure(`MONGO_${svc.toUpperCase()}_USER`, `${svc}_svc`);
   ensure(`MONGO_${svc.toUpperCase()}_PASSWORD`, () => secret());
 }
+// Phase 1: shared password for the demo accounts created by `npm run seed:demo` (local only).
+ensure('DEMO_PASSWORD', () => `Cq${secret(6)}Aa1`);
+ensure('RATE_LIMIT_AUTH_LIMIT', '40');
+ensure('BCRYPT_COST', '12');
 ensure('RABBITMQ_VHOST', VHOST);
 ensure('RABBITMQ_ADMIN_USER', 'canteenq_admin');
 ensure('RABBITMQ_ADMIN_PASSWORD', () => secret());
@@ -101,6 +106,37 @@ try {
 } catch {
   /* best effort on Windows */
 }
+
+// JWT keys (ES256 / P-256). The access-token private key goes only to the auth service; every
+// service may read the public keys. Each service also gets its own keypair for signing internal
+// service tokens. Local development keys: world-readable so containers with any uid can read the
+// bind mount. Production keys come from the platform secret store, never from this script.
+const SERVICE_KEY_NAMES = [
+  'api-gateway',
+  'auth-service',
+  'catalog-service',
+  'slot-service',
+  'order-service',
+  'payment-service',
+  'notification-service',
+  'analytics-service',
+];
+const keysRoot = join(root, '.secrets', 'keys');
+const privDir = join(keysRoot, 'private');
+const pubDir = join(keysRoot, 'public');
+mkdirSync(privDir, { recursive: true });
+mkdirSync(pubDir, { recursive: true });
+const keysCreated = [];
+function ensureKeypair(privFile, pubFile) {
+  if (!force && existsSync(privFile) && existsSync(pubFile)) return;
+  const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  writeFileSync(privFile, privateKey.export({ type: 'pkcs8', format: 'pem' }), { mode: 0o644 });
+  writeFileSync(pubFile, publicKey.export({ type: 'spki', format: 'pem' }), { mode: 0o644 });
+  keysCreated.push(privFile.split(/[\\/]/).pop());
+}
+ensureKeypair(join(privDir, 'access-private.pem'), join(pubDir, 'access-public.pem'));
+for (const name of SERVICE_KEY_NAMES)
+  ensureKeypair(join(privDir, `${name}.pem`), join(pubDir, `${name}.pem`));
 
 // RabbitMQ definitions: rabbit_password_hashing_sha256 = base64(salt(4) + sha256(salt + password)).
 function rabbitHash(password) {
@@ -155,3 +191,4 @@ console.log(`env:init done${force ? ' (forced)' : ''}`);
 console.log(`  .env: ${created.length} new value(s), ${existing.size} kept`);
 console.log(`  mongodb keyfile: ${keyfileCreated ? 'created' : 'kept'}`);
 console.log('  rabbitmq definitions.json: written');
+console.log(`  jwt/service keys: ${keysCreated.length ? `${keysCreated.length} created` : 'kept'}`);

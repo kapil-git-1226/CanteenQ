@@ -1,0 +1,138 @@
+import { LayoutDashboard, LogOut, User, UtensilsCrossed, type LucideIcon } from 'lucide-react';
+import { NavLink, useNavigate } from 'react-router-dom';
+import { logout } from '../../features/auth/actions';
+import { ROLE_NAV, type Role } from '../../features/auth/roles';
+import { useAuthStore } from '../../store/auth';
+import { Button } from '../ui/Button';
+import { ThemeToggle } from '../ui/ThemeToggle';
+import { AnimatedOutlet } from './AnimatedOutlet';
+
+const ICONS: Record<string, LucideIcon> = {
+  Home: UtensilsCrossed,
+  Profile: User,
+  Kitchen: UtensilsCrossed,
+  Overview: LayoutDashboard,
+};
+
+const roleLabel: Record<Role, string> = {
+  student: 'Student',
+  staff: 'Kitchen staff',
+  admin: 'Administrator',
+};
+
+function useSignOut() {
+  const navigate = useNavigate();
+  return async () => {
+    await logout().catch(() => undefined);
+    navigate('/login', { replace: true });
+  };
+}
+
+const topLink = ({ isActive }: { isActive: boolean }) =>
+  `inline-flex min-h-[44px] items-center rounded-control px-3 text-sm font-medium transition-colors ${
+    isActive ? 'text-maroon' : 'text-ink-soft hover:text-ink'
+  }`;
+
+function BrandAndUser({ onSignOut }: { onSignOut: () => void }) {
+  const user = useAuthStore((s) => s.user);
+  return (
+    <div className="flex items-center gap-2">
+      <span className="hidden text-sm text-ink-soft sm:inline">{user?.name}</span>
+      <ThemeToggle />
+      <Button variant="secondary" onClick={onSignOut} aria-label="Sign out">
+        <LogOut aria-hidden size={16} />
+        <span className="hidden sm:inline">Sign out</span>
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * Role-specific chrome. Students (phones first): top nav on desktop, bottom nav on mobile.
+ * Staff (tablet): large touch targets. Admin: left sidebar on desktop.
+ */
+export function RoleShell({ role }: { role: Role }) {
+  const signOut = useSignOut();
+  const nav = ROLE_NAV[role];
+
+  if (role === 'admin') {
+    return (
+      <div className="min-h-screen bg-cream text-ink md:grid md:grid-cols-[240px_1fr]">
+        <aside className="border-b border-line bg-paper md:min-h-screen md:border-b-0 md:border-r">
+          <div className="flex items-center justify-between px-4 py-3 md:block">
+            <span className="font-display text-2xl font-semibold text-maroon">CanteenQ</span>
+            <p className="hidden text-xs uppercase tracking-wide text-ink-soft md:mt-1 md:block">
+              {roleLabel.admin}
+            </p>
+          </div>
+          <nav aria-label="Admin" className="flex gap-1 px-2 pb-2 md:flex-col md:px-3">
+            {nav.map((n) => {
+              const Icon = ICONS[n.label] ?? LayoutDashboard;
+              return (
+                <NavLink key={n.to} to={n.to} end className={topLink}>
+                  <Icon aria-hidden size={18} className="mr-2" />
+                  {n.label}
+                </NavLink>
+              );
+            })}
+          </nav>
+        </aside>
+        <div>
+          <header className="flex justify-end border-b border-line bg-paper px-4 py-3">
+            <BrandAndUser onSignOut={signOut} />
+          </header>
+          <main className="mx-auto max-w-content px-4 py-8">
+            <AnimatedOutlet />
+          </main>
+        </div>
+      </div>
+    );
+  }
+
+  const staff = role === 'staff';
+  return (
+    <div className={`min-h-screen bg-cream text-ink ${staff ? '' : 'pb-20 md:pb-0'}`}>
+      <header className="border-b border-line bg-paper">
+        <div className="mx-auto flex max-w-content items-center justify-between gap-4 px-4 py-3">
+          <span className="font-display text-2xl font-semibold text-maroon">CanteenQ</span>
+          <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
+            {nav.map((n) => (
+              <NavLink key={n.to} to={n.to} end className={topLink}>
+                {n.label}
+              </NavLink>
+            ))}
+          </nav>
+          <BrandAndUser onSignOut={signOut} />
+        </div>
+      </header>
+      <main className="mx-auto max-w-content px-4 py-8">
+        <AnimatedOutlet />
+      </main>
+      {!staff && (
+        <nav
+          aria-label="Bottom"
+          className="fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-paper md:hidden"
+        >
+          {nav.map((n) => {
+            const Icon = ICONS[n.label] ?? User;
+            return (
+              <NavLink
+                key={n.to}
+                to={n.to}
+                end
+                className={({ isActive }) =>
+                  `flex min-h-[56px] flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium ${
+                    isActive ? 'text-maroon' : 'text-ink-soft'
+                  }`
+                }
+              >
+                <Icon aria-hidden size={20} />
+                {n.label}
+              </NavLink>
+            );
+          })}
+        </nav>
+      )}
+    </div>
+  );
+}

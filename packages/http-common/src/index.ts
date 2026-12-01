@@ -1,4 +1,5 @@
 export * from './app.js';
+export * from './auth/index.js';
 export * from './downstream.js';
 export * from './env.js';
 export * from './errors.js';

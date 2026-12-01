@@ -72,6 +72,10 @@ jobs:
       - name: Gateway health
         run: |
           curl --fail --silent --show-error http://localhost:4000/api/v1/health
+      - name: Seed demo accounts
+        run: npm run seed:demo
+      - name: Stack tests (login every role through the gateway)
+        run: npm run test:stack
       - name: Compose logs on failure
         if: failure()
         run: docker compose ps -a && docker compose logs --no-color --tail=200

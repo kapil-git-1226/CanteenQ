@@ -1,0 +1,45 @@
+/**
+ * The gateway proxies only what is listed here. Anything else is a 404 from the gateway itself, so
+ * `/internal/*` and every unreleased service route are unreachable from outside by construction.
+ */
+export type RouteMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
+export type RouteAuth = 'none' | 'bearer';
+export type RouteLimiter = 'auth' | 'general';
+export type ServiceKey = 'auth';
+
+export interface GatewayRoute {
+  method: RouteMethod;
+  path: string;
+  service: ServiceKey;
+  auth: RouteAuth;
+  limiter: RouteLimiter;
+}
+
+export const ROUTES: readonly GatewayRoute[] = [
+  { method: 'post', path: '/api/v1/auth/register', service: 'auth', auth: 'none', limiter: 'auth' },
+  { method: 'post', path: '/api/v1/auth/login', service: 'auth', auth: 'none', limiter: 'auth' },
+  { method: 'post', path: '/api/v1/auth/refresh', service: 'auth', auth: 'none', limiter: 'auth' },
+  { method: 'post', path: '/api/v1/auth/logout', service: 'auth', auth: 'none', limiter: 'auth' },
+  { method: 'get', path: '/api/v1/auth/me', service: 'auth', auth: 'bearer', limiter: 'general' },
+  {
+    method: 'get',
+    path: '/api/v1/admin/users',
+    service: 'auth',
+    auth: 'bearer',
+    limiter: 'general',
+  },
+  {
+    method: 'post',
+    path: '/api/v1/admin/staff',
+    service: 'auth',
+    auth: 'bearer',
+    limiter: 'general',
+  },
+  {
+    method: 'patch',
+    path: '/api/v1/admin/users/:id/block',
+    service: 'auth',
+    auth: 'bearer',
+    limiter: 'general',
+  },
+];

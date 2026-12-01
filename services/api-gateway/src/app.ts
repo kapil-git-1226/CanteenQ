@@ -1,26 +1,42 @@
+import type { CheckResult } from '@canteenq/contracts';
 import {
+  AppError,
+  authenticate,
   createBaseApp,
   finalizeApp,
   probeDownstream,
+  type AccessTokenVerifier,
   type DownstreamTarget,
   type Lifecycle,
 } from '@canteenq/http-common';
-import type { CheckResult } from '@canteenq/contracts';
 import type { Logger } from '@canteenq/logger';
-import type { Express } from 'express';
+import { Router, type Express, type RequestHandler } from 'express';
 import { SERVICE_NAME } from './config/logger.js';
+import { createLimiter, type LimiterConfig } from './middleware/rate-limit.js';
+import { sanitizeHeaders } from './middleware/sanitize-headers.js';
+import { createServiceProxy } from './proxy.js';
+import { ROUTES, type ServiceKey } from './routes/table.js';
+import { requireLiveAccount, type UserStatusChecker } from './services/user-status.js';
 
 export interface GatewayDeps {
   logger: Logger;
   lifecycle?: Lifecycle;
   corsOrigins: string[];
+  /** Health probe targets (all services; disabled ones have no URL). */
   downstreams: DownstreamTarget[];
   fetchImpl?: typeof fetch;
+  /** Base URL per proxied service. A missing URL yields 503 SERVICE_NOT_ENABLED. */
+  targets: Partial<Record<ServiceKey, string | undefined>>;
+  verifyAccessToken: AccessTokenVerifier;
+  userStatus: UserStatusChecker;
+  rateLimits: { auth: LimiterConfig; general: LimiterConfig };
+  proxyTimeoutMs?: number;
+  trustProxy?: boolean | number | string;
 }
 
 /**
- * Phase 0 gateway: health aggregation only. Auth, proxying and rate limiting arrive in Phase 1.
- * The gateway owns no domain database.
+ * Edge: health aggregation, header sanitising, rate limiting, bearer validation and routing to the
+ * owning service from an explicit allowlist. Owns no domain database.
  */
 export function buildApp(deps: GatewayDeps): Express {
   const app = createBaseApp({
@@ -28,6 +44,8 @@ export function buildApp(deps: GatewayDeps): Express {
     logger: deps.logger,
     lifecycle: deps.lifecycle,
     corsOrigins: deps.corsOrigins,
+    parseJson: false,
+    trustProxy: deps.trustProxy,
   });
 
   app.get('/api/v1/health', async (_req, res) => {
@@ -38,8 +56,7 @@ export function buildApp(deps: GatewayDeps): Express {
       ),
     );
     const checks: Record<string, CheckResult> = Object.fromEntries(entries);
-    const down = Object.values(checks).some((c) => c.status === 'down');
-    if (down) {
+    if (Object.values(checks).some((c) => c.status === 'down')) {
       res.status(503).json({
         success: false,
         error: {
@@ -53,6 +70,40 @@ export function buildApp(deps: GatewayDeps): Express {
     }
     res.json({ success: true, data: { status: 'ok', service: SERVICE_NAME, checks } });
   });
+
+  const limiters = {
+    auth: createLimiter('auth', deps.rateLimits.auth),
+    general: createLimiter('general', deps.rateLimits.general),
+  };
+  const bearer = authenticate(deps.verifyAccessToken);
+  const liveAccount = requireLiveAccount(deps.userStatus);
+  const timeoutMs = deps.proxyTimeoutMs ?? 5_000;
+  const proxies = new Map<string, RequestHandler>();
+
+  const proxyFor = (service: ServiceKey): RequestHandler => {
+    const target = deps.targets[service];
+    if (!target) {
+      return () => {
+        throw new AppError('UNAVAILABLE', 'Service not enabled', { reason: 'SERVICE_NOT_ENABLED' });
+      };
+    }
+    let p = proxies.get(service);
+    if (!p) {
+      p = createServiceProxy({ target, timeoutMs });
+      proxies.set(service, p);
+    }
+    return p;
+  };
+
+  const api = Router();
+  api.use(sanitizeHeaders);
+  for (const route of ROUTES) {
+    const chain: RequestHandler[] = [limiters[route.limiter]];
+    if (route.auth === 'bearer') chain.push(bearer, liveAccount);
+    chain.push(proxyFor(route.service));
+    api[route.method](route.path, ...chain);
+  }
+  app.use(api);
 
   return finalizeApp(app);
 }
