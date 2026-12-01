@@ -1,0 +1,131 @@
+# CanteenQ
+
+Campus canteen preorder platform, built as a microservices monorepo. `planning.md` is the single
+source of truth. This repository is at **Phase 0 (architecture, infrastructure and tooling)**: a
+reproducible skeleton with no business features yet.
+
+> Microservices add latency and operational weight, and a single campus does not need them. They are
+> a deliberate learning goal. See `docs/adr/`.
+
+## What exists in Phase 0
+
+- npm workspaces monorepo, strict TypeScript, ESLint (flat config), Prettier, CI.
+- Shared packages: `contracts` (Zod message envelope, error codes, service registry), `logger`
+  (Pino with redaction), `http-common` (env validation, request IDs, error envelope, health,
+  graceful shutdown, startup backoff, Mongo connect), `messaging` (RabbitMQ topology with retry and
+  DLQ, confirmed publisher, consumer, outbox relay, inbox).
+- Eight service skeletons (`gateway`, `auth`, `catalog`, `slot`, `order`, `payment`, `notification`,
+  `analytics`) that expose only `/health/live` and `/health/ready`, plus the gateway's
+  `/api/v1/health`. **There are no domain endpoints yet.**
+- Docker Compose: authenticated MongoDB replica set `rs0`, six per-service users, RabbitMQ with a
+  dedicated vhost and per-service users, persistent volumes.
+- Frontend shell: theme tokens, Playfair Display and Inter, dark mode, page transitions. It shows
+  platform status only. No product screens exist yet.
+
+## Prerequisites
+
+- Node.js 22 (developed on 22.11.0, see `.nvmrc`) and npm 10.9+. On Windows PowerShell use `npm.cmd`
+  if the execution policy blocks `npm`.
+- Docker with Compose v2.
+- Ports free on loopback: 27017 (MongoDB), 5672 and 15672 (RabbitMQ). Free on all interfaces: 4000
+  (gateway) and 5173 (frontend).
+
+`npm` prints `EBADENGINE` warnings on Node 22.11.0 because a few transitive dev dependencies ask for
+22.13+. They are warnings only (see ADR 0005).
+
+## Run it
+
+```bash
+npm ci
+npm run env:init                 # generates .env, Mongo keyfile and RabbitMQ definitions (git-ignored)
+docker compose up -d --build     # core profile: mongodb, rabbitmq, gateway, auth, catalog, slot, order, frontend
+docker compose ps
+curl http://localhost:4000/api/v1/health
+```
+
+Open <http://localhost:5173> for the frontend shell. RabbitMQ management is at
+<http://localhost:15672> (user and password are `RABBITMQ_ADMIN_*` in `.env`).
+
+Follow logs of one service: `docker compose logs -f order-service`.
+
+Optional profiles (not part of core):
+
+```bash
+PAYMENT_URL=http://payment-service:4005 docker compose --profile payments up -d --build
+NOTIFICATION_URL=http://notification-service:4006 docker compose --profile realtime up -d --build
+ANALYTICS_URL=http://analytics-service:4007 docker compose --profile analytics up -d --build
+```
+
+Stop everything, keeping data: `docker compose down`.
+
+> **Warning:** `docker compose down -v` deletes the MongoDB and RabbitMQ volumes and all local data.
+> Never run it unless you intend to start from scratch. Automation in this repository does not run it
+> on your machine.
+
+## Develop on the host
+
+```bash
+docker compose up -d mongodb mongo-init rabbitmq   # infrastructure only
+npm run dev                                        # gateway, auth, catalog, slot, order + frontend, hot reload
+npm run dev -- auth gateway                        # a subset
+```
+
+Host connections use `directConnection=true` because the replica set advertises the in-network name
+`mongodb:27017`. Example host URI (also in `.env.example` and each `services/*/.env.example`):
+`mongodb://<user>:<password>@127.0.0.1:27017/<db>?authSource=<db>&directConnection=true`.
+Never use `localhost` for these connections from inside a container.
+
+## Checks
+
+```bash
+npm run lint
+npm run typecheck
+npm test                    # unit tests: all packages, services and the frontend
+npm run test:integration    # needs: docker compose up -d --wait mongodb rabbitmq && docker compose run --rm mongo-init
+npm run test:persistence    # restarts mongodb and rabbitmq, verifies data survived
+```
+
+Scripts from planning.md section 3 that do not exist yet (`seed:demo`, `test:e2e`,
+`test:concurrency`, `test:faults`, `test:load`) are added in the phase that implements them. They are
+intentionally not stubbed.
+
+### Infrastructure bootstrap order
+
+1. `npm run env:init` writes `.env`, `infrastructure/mongodb/keyfile` and
+   `infrastructure/rabbitmq/definitions.json`. It is idempotent: existing values are kept. `--force`
+   regenerates everything and breaks existing volumes (ADR 0002).
+2. `mongodb` starts with `--auth --replSet rs0 --keyFile`. The entrypoint copies the keyfile into the
+   container with the required owner and mode, because a Windows bind mount cannot.
+3. `mongo-init` runs `infrastructure/mongodb/bootstrap.js`: initiate `rs0` if needed, wait for a
+   writable primary, create or update one `readWrite` user per service database.
+4. `rabbitmq` imports users, the `canteenq` vhost and permissions from `definitions.json` on every
+   start.
+5. Services start only after `mongo-init` completed and RabbitMQ is healthy, and also retry both
+   connections with backoff at runtime. Compose ordering is not relied on for recovery.
+
+## Repository layout
+
+```text
+apps/frontend                 React shell
+services/*                    eight service skeletons (generated by scripts/new-service.mjs)
+packages/{contracts,logger,http-common,messaging}
+infrastructure/{mongodb,rabbitmq}
+tests/integration             tests against real MongoDB and RabbitMQ
+docs/adr                      architecture decision records
+scripts                       env-init, new-service, dev, verify-persistence
+```
+
+## Security notes
+
+- Secrets are generated locally into git-ignored files. `.env.example` files hold placeholders only.
+- Only the gateway (4000) and frontend (5173) are published on all interfaces. MongoDB and RabbitMQ
+  are bound to `127.0.0.1`.
+- Containers run as a non-root user with all capabilities dropped and `no-new-privileges`.
+- Logs redact authorization headers, cookies, passwords, tokens and pickup codes.
+
+## Known limitations and deviations (Phase 0)
+
+See the Phase 0 report in the project hand-off. Short version: Vite 6 / Vitest 3 / React 18 / TypeScript
+5.9 are used because of the Node 22.11 host and typescript-eslint support; `packages/observability`
+is deferred to Phase 9; retry delays have no jitter; RabbitMQ AMQP is also bound to loopback for host
+tests; Docker Compose is not a production HA orchestrator.

@@ -1,0 +1,328 @@
+name: canteenq
+
+# Core profile (default, no --profile flag): mongodb, mongo-init, rabbitmq, gateway, auth, catalog,
+# slot, order, frontend. Optional profiles: realtime (notification), payments (payment),
+# analytics (analytics). Observability profile arrives in Phase 9.
+#
+# Only the frontend (5173) and gateway (4000) are published to all interfaces. MongoDB (27017),
+# RabbitMQ AMQP (5672) and management (15672) are bound to loopback for local tooling.
+
+x-service: &service
+  restart: unless-stopped
+  security_opt: ['no-new-privileges:true']
+  cap_drop: ['ALL']
+  init: true
+  stop_grace_period: 15s
+
+x-common-env: &common-env
+  NODE_ENV: ${NODE_ENV:-development}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+
+x-mongo-deps: &mongo-deps
+  mongo-init:
+    condition: service_completed_successfully
+  rabbitmq:
+    condition: service_healthy
+
+services:
+  mongodb:
+    image: mongo:7.0.14
+    entrypoint: ['/bin/sh', '/docker-config/entrypoint.sh']
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:?run npm run env:init}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?run npm run env:init}
+    ports:
+      - '127.0.0.1:27017:27017'
+    volumes:
+      - mongo-data:/data/db
+      - ./infrastructure/mongodb/entrypoint.sh:/docker-config/entrypoint.sh:ro
+      - ./infrastructure/mongodb/keyfile:/run/mongo-keyfile-src:ro
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  mongo-init:
+    image: mongo:7.0.14
+    restart: 'no'
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    environment:
+      MONGO_ROOT_USER: ${MONGO_ROOT_USER}
+      MONGO_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+      MONGO_AUTH_USER: ${MONGO_AUTH_USER}
+      MONGO_AUTH_PASSWORD: ${MONGO_AUTH_PASSWORD}
+      MONGO_CATALOG_USER: ${MONGO_CATALOG_USER}
+      MONGO_CATALOG_PASSWORD: ${MONGO_CATALOG_PASSWORD}
+      MONGO_SLOT_USER: ${MONGO_SLOT_USER}
+      MONGO_SLOT_PASSWORD: ${MONGO_SLOT_PASSWORD}
+      MONGO_ORDER_USER: ${MONGO_ORDER_USER}
+      MONGO_ORDER_PASSWORD: ${MONGO_ORDER_PASSWORD}
+      MONGO_PAYMENT_USER: ${MONGO_PAYMENT_USER}
+      MONGO_PAYMENT_PASSWORD: ${MONGO_PAYMENT_PASSWORD}
+      MONGO_ANALYTICS_USER: ${MONGO_ANALYTICS_USER}
+      MONGO_ANALYTICS_PASSWORD: ${MONGO_ANALYTICS_PASSWORD}
+    volumes:
+      - ./infrastructure/mongodb/bootstrap.js:/bootstrap/bootstrap.js:ro
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        mongosh --quiet
+        "mongodb://$${MONGO_ROOT_USER}:$${MONGO_ROOT_PASSWORD}@mongodb:27017/admin?authSource=admin&directConnection=true"
+        --file /bootstrap/bootstrap.js
+
+  rabbitmq:
+    image: rabbitmq:3.13.7-management-alpine
+    restart: unless-stopped
+    hostname: rabbitmq
+    ports:
+      - '127.0.0.1:5672:5672'
+      - '127.0.0.1:15672:15672'
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+      - ./infrastructure/rabbitmq/rabbitmq.conf:/etc/rabbitmq/conf.d/10-canteenq.conf:ro
+      - ./infrastructure/rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
+    healthcheck:
+      test: ['CMD', 'rabbitmq-diagnostics', '-q', 'check_running']
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 30s
+
+  api-gateway:
+    <<: *service
+    build:
+      context: .
+      dockerfile: services/api-gateway/Dockerfile
+    depends_on:
+      auth-service: { condition: service_healthy }
+      catalog-service: { condition: service_healthy }
+      slot-service: { condition: service_healthy }
+      order-service: { condition: service_healthy }
+    environment:
+      <<: *common-env
+      PORT: 4000
+      CLIENT_ORIGIN: ${CLIENT_ORIGIN:-http://localhost:5173}
+      AUTH_URL: http://auth-service:4001
+      CATALOG_URL: http://catalog-service:4002
+      SLOT_URL: http://slot-service:4003
+      ORDER_URL: http://order-service:4004
+      # Set these when enabling the matching profile, e.g.
+      #   PAYMENT_URL=http://payment-service:4005 docker compose --profile payments up -d
+      PAYMENT_URL: ${PAYMENT_URL:-}
+      NOTIFICATION_URL: ${NOTIFICATION_URL:-}
+      ANALYTICS_URL: ${ANALYTICS_URL:-}
+    ports:
+      - '4000:4000'
+    healthcheck: &hc-4000
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4000/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  auth-service:
+    <<: *service
+    build:
+      context: .
+      dockerfile: services/auth-service/Dockerfile
+    depends_on: *mongo-deps
+    environment:
+      <<: *common-env
+      PORT: 4001
+      MONGODB_URI: mongodb://${MONGO_AUTH_USER}:${MONGO_AUTH_PASSWORD}@mongodb:27017/canteenq_auth?replicaSet=rs0&authSource=canteenq_auth
+      RABBITMQ_URL: amqp://${RABBITMQ_AUTH_USER}:${RABBITMQ_AUTH_PASSWORD}@rabbitmq:5672/${RABBITMQ_VHOST}
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4001/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  catalog-service:
+    <<: *service
+    build:
+      context: .
+      dockerfile: services/catalog-service/Dockerfile
+    depends_on: *mongo-deps
+    environment:
+      <<: *common-env
+      PORT: 4002
+      MONGODB_URI: mongodb://${MONGO_CATALOG_USER}:${MONGO_CATALOG_PASSWORD}@mongodb:27017/canteenq_catalog?replicaSet=rs0&authSource=canteenq_catalog
+      RABBITMQ_URL: amqp://${RABBITMQ_CATALOG_USER}:${RABBITMQ_CATALOG_PASSWORD}@rabbitmq:5672/${RABBITMQ_VHOST}
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4002/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  slot-service:
+    <<: *service
+    build:
+      context: .
+      dockerfile: services/slot-service/Dockerfile
+    depends_on: *mongo-deps
+    environment:
+      <<: *common-env
+      PORT: 4003
+      MONGODB_URI: mongodb://${MONGO_SLOT_USER}:${MONGO_SLOT_PASSWORD}@mongodb:27017/canteenq_slots?replicaSet=rs0&authSource=canteenq_slots
+      RABBITMQ_URL: amqp://${RABBITMQ_SLOT_USER}:${RABBITMQ_SLOT_PASSWORD}@rabbitmq:5672/${RABBITMQ_VHOST}
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4003/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  order-service:
+    <<: *service
+    build:
+      context: .
+      dockerfile: services/order-service/Dockerfile
+    depends_on: *mongo-deps
+    environment:
+      <<: *common-env
+      PORT: 4004
+      MONGODB_URI: mongodb://${MONGO_ORDER_USER}:${MONGO_ORDER_PASSWORD}@mongodb:27017/canteenq_orders?replicaSet=rs0&authSource=canteenq_orders
+      RABBITMQ_URL: amqp://${RABBITMQ_ORDER_USER}:${RABBITMQ_ORDER_PASSWORD}@rabbitmq:5672/${RABBITMQ_VHOST}
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4004/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  payment-service:
+    <<: *service
+    profiles: ['payments']
+    build:
+      context: .
+      dockerfile: services/payment-service/Dockerfile
+    depends_on: *mongo-deps
+    environment:
+      <<: *common-env
+      PORT: 4005
+      MONGODB_URI: mongodb://${MONGO_PAYMENT_USER}:${MONGO_PAYMENT_PASSWORD}@mongodb:27017/canteenq_payments?replicaSet=rs0&authSource=canteenq_payments
+      RABBITMQ_URL: amqp://${RABBITMQ_PAYMENT_USER}:${RABBITMQ_PAYMENT_PASSWORD}@rabbitmq:5672/${RABBITMQ_VHOST}
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4005/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  notification-service:
+    <<: *service
+    profiles: ['realtime']
+    build:
+      context: .
+      dockerfile: services/notification-service/Dockerfile
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      <<: *common-env
+      PORT: 4006
+      RABBITMQ_URL: amqp://${RABBITMQ_NOTIFICATION_USER}:${RABBITMQ_NOTIFICATION_PASSWORD}@rabbitmq:5672/${RABBITMQ_VHOST}
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4006/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  analytics-service:
+    <<: *service
+    profiles: ['analytics']
+    build:
+      context: .
+      dockerfile: services/analytics-service/Dockerfile
+    depends_on: *mongo-deps
+    environment:
+      <<: *common-env
+      PORT: 4007
+      MONGODB_URI: mongodb://${MONGO_ANALYTICS_USER}:${MONGO_ANALYTICS_PASSWORD}@mongodb:27017/canteenq_analytics?replicaSet=rs0&authSource=canteenq_analytics
+      RABBITMQ_URL: amqp://${RABBITMQ_ANALYTICS_USER}:${RABBITMQ_ANALYTICS_PASSWORD}@rabbitmq:5672/${RABBITMQ_VHOST}
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4007/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  frontend:
+    <<: *service
+    build:
+      context: .
+      dockerfile: apps/frontend/Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:4000/api/v1}
+        VITE_SOCKET_URL: ${VITE_SOCKET_URL:-http://localhost:4000}
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    ports:
+      - '5173:8080'
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8080/']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  mongo-data:
+  rabbitmq-data:

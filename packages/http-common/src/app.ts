@@ -1,0 +1,57 @@
+import type { Logger } from '@canteenq/logger';
+import cors from 'cors';
+import express, { type Express } from 'express';
+import helmet from 'helmet';
+import { pinoHttp } from 'pino-http';
+import { errorHandler, notFoundHandler } from './errors.js';
+import { createHealthRouter, type ReadinessCheck } from './health.js';
+import type { Lifecycle } from './lifecycle.js';
+import { getRequestId, requestIdMiddleware } from './request-id.js';
+
+export interface BaseAppOptions {
+  service: string;
+  logger: Logger;
+  checks?: ReadinessCheck[];
+  lifecycle?: Lifecycle;
+  /** CORS allowlist. Omit for internal services that are never called by browsers. */
+  corsOrigins?: string[];
+  jsonLimit?: string;
+}
+
+/**
+ * Create an Express app with the shared baseline: request IDs, structured logging, Helmet,
+ * body limits and health endpoints. Call `finalizeApp` after registering routes.
+ */
+export function createBaseApp(options: BaseAppOptions): Express {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(requestIdMiddleware);
+  app.use(
+    pinoHttp({
+      logger: options.logger,
+      genReqId: (req) => getRequestId(req),
+      autoLogging: { ignore: (req) => req.url?.startsWith('/health/') ?? false },
+      serializers: {
+        req: (req: { id: string; method: string; url: string }) => ({
+          id: req.id,
+          method: req.method,
+          url: req.url,
+        }),
+      },
+    }),
+  );
+  app.use(helmet());
+  if (options.corsOrigins && options.corsOrigins.length > 0) {
+    app.use(cors({ origin: options.corsOrigins, credentials: true }));
+  }
+  app.use(express.json({ limit: options.jsonLimit ?? '100kb' }));
+  app.use(createHealthRouter(options.service, options.checks ?? [], options.lifecycle));
+  return app;
+}
+
+/** Register the 404 and error envelope handlers. Must be last. */
+export function finalizeApp(app: Express): Express {
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+  return app;
+}

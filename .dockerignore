@@ -1,0 +1,13 @@
+**/node_modules
+**/dist
+**/coverage
+.git
+.env
+**/.env
+.secrets
+infrastructure/mongodb/keyfile
+infrastructure/rabbitmq/definitions.json
+docs
+tests
+*.md
+!**/package.json

@@ -1,0 +1,19 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Secrets and generated local configuration (never commit)
+.env
+.env.*
+!.env.example
+infrastructure/mongodb/keyfile
+infrastructure/rabbitmq/definitions.json
+.secrets/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
