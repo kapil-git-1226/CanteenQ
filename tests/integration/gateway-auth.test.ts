@@ -14,6 +14,7 @@ import { UserStatusClient } from '../../services/api-gateway/src/services/user-s
 import { UserModel } from '../../services/auth-service/src/models/user.model.js';
 import {
   TEST_PASSWORD,
+  WRONG_PASSWORD,
   asCookie,
   cleanupAuthDb,
   connectAuthDb,
@@ -365,8 +366,8 @@ describe('rate limiting through the gateway', () => {
       },
     });
     for (let i = 0; i < 4; i++)
-      expect((await login(gw, emailFor('nobody'), 'Wrong-pass-1')).status).toBe(401);
-    const limited = await login(gw, emailFor('nobody'), 'Wrong-pass-1');
+      expect((await login(gw, emailFor('nobody'), WRONG_PASSWORD)).status).toBe(401);
+    const limited = await login(gw, emailFor('nobody'), WRONG_PASSWORD);
     expect(limited.status).toBe(429);
     expect(limited.body.error.code).toBe('RATE_LIMITED');
     expect(limited.headers['ratelimit-policy'] ?? limited.headers['ratelimit']).toBeTruthy();

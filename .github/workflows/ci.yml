@@ -48,9 +48,9 @@ jobs:
           docker compose up -d --wait mongodb rabbitmq
           docker compose run --rm mongo-init
       - run: npm run test:integration
-      - name: Compose logs on failure
+      - name: Diagnostics on failure
         if: failure()
-        run: docker compose logs --no-color --tail=200
+        run: bash scripts/ci-diagnostics.sh mongodb rabbitmq mongo-init
       - name: Tear down
         if: always()
         run: docker compose down -v
@@ -76,9 +76,9 @@ jobs:
         run: npm run seed:demo
       - name: Stack tests (login every role through the gateway)
         run: npm run test:stack
-      - name: Compose logs on failure
+      - name: Diagnostics on failure
         if: failure()
-        run: docker compose ps -a && docker compose logs --no-color --tail=200
+        run: bash scripts/ci-diagnostics.sh rabbitmq mongodb mongo-init auth-service api-gateway
       - name: Tear down
         if: always()
         run: docker compose down -v

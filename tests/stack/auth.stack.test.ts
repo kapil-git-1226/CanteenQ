@@ -91,7 +91,7 @@ describe('login each role through the gateway', () => {
   });
 
   it('rejects a wrong password with the generic message', async () => {
-    const res = await login('admin@canteenq.local', 'Wrong-pass-1');
+    const res = await login('admin@canteenq.local', `${PASSWORD}x`);
     expect(res.status).toBe(401);
     expect(res.body.error.details.reason).toBe('INVALID_CREDENTIALS');
   });

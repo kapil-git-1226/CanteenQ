@@ -1,4 +1,4 @@
-import { generateKeyPairSync, type KeyObject } from 'node:crypto';
+import { generateKeyPairSync, randomBytes, type KeyObject } from 'node:crypto';
 import { Writable } from 'node:stream';
 import { SERVICE_SCOPES, REFRESH_COOKIE_NAME } from '@canteenq/contracts';
 import {
@@ -20,7 +20,10 @@ import { mongoUri, runId } from './env.js';
 
 const pem = (k: KeyObject, t: 'pkcs8' | 'spki') => k.export({ type: t, format: 'pem' }).toString();
 
-export const TEST_PASSWORD = 'Sup3rSecret-pw';
+/** Generated per run so no password literal lives in the repository (secret scanners, hygiene). */
+export const randomPassword = (): string => `Tp${randomBytes(9).toString('hex')}9a`;
+export const TEST_PASSWORD = randomPassword();
+export const WRONG_PASSWORD = randomPassword();
 export const run = runId();
 export const emailFor = (label: string) => `it${run}.${label}@test.local`;
 

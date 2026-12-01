@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { EXCHANGES, SERVICE_QUEUES, type Message } from '@canteenq/contracts';
 import { createLogger } from '@canteenq/logger';
 import {
@@ -158,7 +159,7 @@ describe('least-privilege broker users', () => {
   });
 
   it('rejects bad credentials', async () => {
-    await expect(connect(rabbitUrl('auth_svc', 'wrong-password'))).rejects.toThrow();
+    await expect(connect(rabbitUrl('auth_svc', randomUUID()))).rejects.toThrow();
   });
 
   it('service users cannot use the default vhost', async () => {

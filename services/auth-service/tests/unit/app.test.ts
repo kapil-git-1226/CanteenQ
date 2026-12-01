@@ -1,4 +1,4 @@
-import { generateKeyPairSync, type KeyObject } from 'node:crypto';
+import { generateKeyPairSync, randomBytes, type KeyObject } from 'node:crypto';
 import { SERVICE_SCOPES } from '@canteenq/contracts';
 import {
   importPrivateKey,
@@ -123,11 +123,12 @@ describe('refresh cookie options', () => {
 describe('PasswordService', () => {
   it('hashes with bcrypt at the configured cost and verifies', async () => {
     const svc = new PasswordService(12);
-    const hash = await svc.hash('Passw0rd-ok');
+    const pw = `Pw${randomBytes(8).toString('hex')}1`;
+    const hash = await svc.hash(pw);
     expect(hash).toMatch(/^\$2[aby]\$12\$/);
-    expect(hash).not.toContain('Passw0rd-ok');
-    expect(await svc.verify('Passw0rd-ok', hash)).toBe(true);
-    expect(await svc.verify('Passw0rd-no', hash)).toBe(false);
+    expect(hash).not.toContain(pw);
+    expect(await svc.verify(pw, hash)).toBe(true);
+    expect(await svc.verify(`${pw}x`, hash)).toBe(false);
   });
 
   it('rejects over-long passwords instead of truncating', async () => {

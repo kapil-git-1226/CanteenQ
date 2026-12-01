@@ -1,4 +1,4 @@
-import { generateKeyPairSync, type KeyObject } from 'node:crypto';
+import { generateKeyPairSync, randomBytes, type KeyObject } from 'node:crypto';
 import { createServer, type IncomingHttpHeaders, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { UserStatus } from '@canteenq/contracts';
@@ -186,7 +186,7 @@ describe('proxying', () => {
   it('forwards the JSON body byte for byte and returns Set-Cookie', async () => {
     seen.length = 0;
     const app = buildApp(deps());
-    const body = '{"email":"a@b.co","password":"p4ssw0rd"}';
+    const body = JSON.stringify({ email: 'a@b.co', password: randomBytes(9).toString('hex') });
     const res = await request(app)
       .post('/api/v1/auth/login')
       .set('content-type', 'application/json')

@@ -6,6 +6,8 @@ import { SessionModel } from '../../services/auth-service/src/models/session.mod
 import { UserModel } from '../../services/auth-service/src/models/user.model.js';
 import {
   TEST_PASSWORD,
+  WRONG_PASSWORD,
+  randomPassword,
   asCookie,
   cleanupAuthDb,
   connectAuthDb,
@@ -141,8 +143,8 @@ describe('login', () => {
 
   it('gives an identical 401 for a wrong password and for an unknown email', async () => {
     await register(h, 'login2');
-    const wrong = await login(h, emailFor('login2'), 'Wrong-pass-1');
-    const unknown = await login(h, emailFor('nobody'), 'Wrong-pass-1');
+    const wrong = await login(h, emailFor('login2'), WRONG_PASSWORD);
+    const unknown = await login(h, emailFor('nobody'), WRONG_PASSWORD);
     expect(wrong.status).toBe(401);
     expect(unknown.status).toBe(401);
     expect(wrong.body.error).toEqual(unknown.body.error);
@@ -523,7 +525,7 @@ describe('admin: users, staff and blocking', () => {
     expect(relogin.status).toBe(403);
     expect(relogin.body.error.details.reason).toBe('ACCOUNT_BLOCKED');
     // Wrong password for a blocked account is still a plain 401: blocked status is not leaked.
-    expect((await login(h, emailFor('victim1'), 'Wrong-pass-1')).status).toBe(401);
+    expect((await login(h, emailFor('victim1'), WRONG_PASSWORD)).status).toBe(401);
   });
 
   it('unblocking restores login but never resurrects old tokens (tokenVersion changed)', async () => {
@@ -639,7 +641,8 @@ describe('internal status endpoint', () => {
 describe('secrets never reach the logs', () => {
   it('passwords, access tokens, refresh tokens and cookies are absent from log output', async () => {
     const quiet = await makeHarness();
-    const secretPw = 'Un1queLogProbe-pw';
+    const secretPw = randomPassword();
+    const wrongPw = randomPassword();
     const reg = await request(quiet.app)
       .post('/api/v1/auth/register')
       .send({ name: 'Log Probe', email: emailFor('logs1'), password: secretPw });
@@ -652,7 +655,7 @@ describe('secrets never reach the logs', () => {
       .set('Cookie', asCookie(cookie.value));
     await request(quiet.app)
       .post('/api/v1/auth/login')
-      .send({ email: emailFor('logs1'), password: 'Wrong-pass-9' });
+      .send({ email: emailFor('logs1'), password: wrongPw });
     await request(quiet.app)
       .post('/api/v1/auth/refresh')
       .set('Cookie', asCookie('A'.repeat(43)));
@@ -661,7 +664,7 @@ describe('secrets never reach the logs', () => {
     expect(logs.length).toBeGreaterThan(0); // request logging is on, so the absence below means something
     for (const secret of [
       secretPw,
-      'Wrong-pass-9',
+      wrongPw,
       cookie.value,
       refreshCookie(loginRes)!.value,
       refreshCookie(rotated)!.value,

@@ -185,7 +185,14 @@ const definitions = {
 };
 const defsPath = join(root, 'infrastructure', 'rabbitmq', 'definitions.json');
 mkdirSync(dirname(defsPath), { recursive: true });
-writeFileSync(defsPath, JSON.stringify(definitions, null, 2) + '\n', { mode: 0o600 });
+// Mode 0644, not 0600: the RabbitMQ container runs as its own user and must be able to read this
+// bind-mounted file on Linux hosts (CI). It holds only salted password hashes, and is git-ignored.
+writeFileSync(defsPath, JSON.stringify(definitions, null, 2) + '\n', { mode: 0o644 });
+try {
+  chmodSync(defsPath, 0o644);
+} catch {
+  /* best effort on Windows */
+}
 
 console.log(`env:init done${force ? ' (forced)' : ''}`);
 console.log(`  .env: ${created.length} new value(s), ${existing.size} kept`);
