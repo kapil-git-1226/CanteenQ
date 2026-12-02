@@ -301,6 +301,85 @@ describe('orders', () => {
     expect(within(list).getByText('Placed')).toBeInTheDocument();
   });
 
+  it('reorders a priced order into the cart and opens checkout', async () => {
+    mount('/app/orders', (c) =>
+      c.url === '/orders/mine'
+        ? {
+            status: 200,
+            data: { success: true, data: [PLACED], meta: { page: 1, limit: 10, total: 1 } },
+          }
+        : { status: 404 },
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /Reorder token 7/ }));
+    expect(
+      await screen.findByRole('heading', { name: '1. Review your order' }),
+    ).toBeInTheDocument();
+    expect(useCartStore.getState().lines).toMatchObject([
+      { menuItemId: 'm1', name: 'Dish m1', pricePaise: 5000, qty: 2 },
+    ]);
+  });
+
+  it('does not offer reorder for an order that was never priced', async () => {
+    const unpriced = order({
+      status: 'FAILED',
+      failureReason: 'SLOT_FULL',
+      items: [{ menuItemId: 'm1', name: null, pricePaise: null, qty: 1 }],
+    });
+    mount('/app/orders', (c) =>
+      c.url === '/orders/mine'
+        ? {
+            status: 200,
+            data: { success: true, data: [unpriced], meta: { page: 1, limit: 10, total: 1 } },
+          }
+        : { status: 404 },
+    );
+    await screen.findByRole('list', { name: 'Orders' });
+    expect(screen.queryByRole('button', { name: /Reorder/ })).not.toBeInTheDocument();
+  });
+
+  it('tracks a pending order with the stepper and an estimated ready time', async () => {
+    mount(`/app/orders/${ORDER_ID}`, (c) =>
+      c.url === `/orders/${ORDER_ID}`
+        ? { status: 200, data: { success: true, data: { order: order() } } }
+        : { status: 404 },
+    );
+    const steps = await screen.findByRole('list', { name: 'Order progress' });
+    const current = within(steps).getByText('Confirming').closest('li');
+    expect(current).toHaveAttribute('aria-current', 'step');
+    expect(screen.getByText('Holding your pickup window and your food…')).toBeInTheDocument();
+    expect(screen.getByTestId('ready-estimate')).toHaveTextContent(/Estimated ready by/);
+  });
+
+  it('shows the stepper on the kitchen state of a placed order', async () => {
+    const status = 'PREPARING';
+    mount(`/app/orders/${ORDER_ID}`, (c) =>
+      c.url === `/orders/${ORDER_ID}`
+        ? {
+            status: 200,
+            data: { success: true, data: { order: { ...PLACED, status, canCancel: false } } },
+          }
+        : { status: 404 },
+    );
+    const steps = await screen.findByRole('list', { name: 'Order progress' });
+    expect(within(steps).getByText('Preparing').closest('li')).toHaveAttribute(
+      'aria-current',
+      'step',
+    );
+  });
+
+  it('shows no stepper for a cancelled order, only its status text', async () => {
+    mount(`/app/orders/${ORDER_ID}`, (c) =>
+      c.url === `/orders/${ORDER_ID}`
+        ? {
+            status: 200,
+            data: { success: true, data: { order: order({ status: 'CANCELLED' }) } },
+          }
+        : { status: 404 },
+    );
+    expect(await screen.findByText('This order was cancelled.')).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Order progress' })).not.toBeInTheDocument();
+  });
+
   it('shows the pickup code and cancels after confirmation', async () => {
     let cancelled = false;
     const adapter = mount(`/app/orders/${ORDER_ID}`, (c) => {

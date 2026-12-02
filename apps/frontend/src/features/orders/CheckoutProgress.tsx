@@ -1,37 +1,13 @@
 import { motion, useReducedMotion } from 'framer-motion';
+import { spring } from '../../lib/motion';
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
+import { AnimatedCheck } from '../../components/ui/AnimatedCheck';
 import { Spinner } from '../../components/ui/Spinner';
 import { useCartStore } from '../../store/cart';
 import { useOrder } from './hooks';
 import { failureMessage } from './types';
-
-function Checkmark() {
-  const reduce = useReducedMotion();
-  return (
-    <motion.svg
-      viewBox="0 0 52 52"
-      width="72"
-      height="72"
-      aria-hidden
-      className="text-olive"
-      initial={reduce ? false : { scale: 0.4, opacity: 0 }}
-      animate={{ scale: 1, opacity: 1 }}
-      transition={{ type: 'spring', stiffness: 260, damping: 18 }}
-    >
-      <circle cx="26" cy="26" r="24" fill="none" stroke="currentColor" strokeWidth="3" />
-      <path
-        d="M15 27l8 8 14-16"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </motion.svg>
-  );
-}
 
 /**
  * Follows an accepted checkout until it settles. The order is only reported as placed once the
@@ -42,6 +18,7 @@ export function CheckoutProgress({ orderId }: { orderId: string }) {
   const completeCheckout = useCartStore((s) => s.completeCheckout);
   const clear = useCartStore((s) => s.clear);
   const newAttempt = useCartStore((s) => s.newAttempt);
+  const reduce = useReducedMotion();
   const placed = order?.status === 'PLACED';
 
   useEffect(() => {
@@ -100,15 +77,21 @@ export function CheckoutProgress({ orderId }: { orderId: string }) {
   return (
     <div className="card space-y-4 p-6 text-center" role="status">
       <div className="flex justify-center">
-        <Checkmark />
+        <AnimatedCheck />
       </div>
       <h2 className="text-3xl">Order placed</h2>
       {order.tokenNumber !== null && (
         <p>
           Your token number is{' '}
-          <span className="text-4xl font-semibold text-maroon" data-testid="token">
+          <motion.span
+            className="inline-block text-4xl font-semibold text-maroon"
+            data-testid="token"
+            initial={reduce ? false : { scale: 0.3, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ ...spring, delay: reduce ? 0 : 0.6 }}
+          >
             {order.tokenNumber}
-          </span>
+          </motion.span>
         </p>
       )}
       <p className="text-sm text-ink-soft">Pay at the counter when you collect your food.</p>

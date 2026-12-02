@@ -6,9 +6,18 @@ import { Modal } from '../../components/ui/Modal';
 import { formatPrice } from '../../features/catalog/types';
 import { cancelOrder } from '../../features/orders/api';
 import { useOrder } from '../../features/orders/hooks';
-import { STATUS_LABEL, failureMessage } from '../../features/orders/types';
+import { STATUS_LABEL, failureMessage, type OrderStatus } from '../../features/orders/types';
 import { toApiError } from '../../lib/api';
+import { OrderStatusStepper, stepIndex } from '../../features/orders/OrderStatusStepper';
 import { STATUS_TONE } from './OrdersPage';
+
+/** Orders that are still on their way to pickup (before collected), including pending ones. */
+const isTrackable = (s: OrderStatus): boolean => {
+  const i = stepIndex(s);
+  return i !== null && s !== 'PICKED_UP';
+};
+const formatTime = (iso: string): string =>
+  new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
 export function OrderDetailPage() {
   const { id = '' } = useParams();
@@ -70,9 +79,12 @@ export function OrderDetailPage() {
             )}
           </div>
 
+          <OrderStatusStepper status={order.status} />
           {order.status === 'FAILED' && <p role="alert">{failureMessage(order.failureReason)}</p>}
-          {(order.status === 'CANCEL_PENDING' || order.status === 'COMPENSATING') && (
-            <p aria-live="polite">Releasing your reservation…</p>
+          {isTrackable(order.status) && (
+            <p className="text-sm text-ink-soft" data-testid="ready-estimate">
+              Estimated ready by {formatTime(order.slotStartsAt)} (start of your pickup window)
+            </p>
           )}
 
           {order.pickupCode && (

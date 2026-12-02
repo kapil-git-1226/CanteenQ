@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useCartStore } from '../../store/cart';
 import { Badge, type BadgeTone } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { formatPrice } from '../../features/catalog/types';
 import { useMyOrders } from '../../features/orders/hooks';
-import { STATUS_LABEL, type OrderStatus } from '../../features/orders/types';
+import { STATUS_LABEL, type Order, type OrderStatus } from '../../features/orders/types';
 
 export const STATUS_TONE: Partial<Record<OrderStatus, BadgeTone>> = {
   PLACED: 'success',
@@ -18,7 +19,13 @@ export const STATUS_TONE: Partial<Record<OrderStatus, BadgeTone>> = {
 
 const PAGE_SIZE = 10;
 
+/** Reorder needs the dish names and prices, which an order has once the catalog priced it. */
+const canReorder = (o: Order): boolean =>
+  o.items.length > 0 && o.items.every((i) => i.name !== null && i.pricePaise !== null);
+
 export function OrdersPage() {
+  const navigate = useNavigate();
+  const reorder = useCartStore((s) => s.reorder);
   const [page, setPage] = useState(1);
   const { status, orders, total, error, reload } = useMyOrders(page, PAGE_SIZE);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -55,10 +62,10 @@ export function OrdersPage() {
       {orders.length > 0 && (
         <ul aria-label="Orders" className="space-y-3">
           {orders.map((o) => (
-            <li key={o.id} className="card">
+            <li key={o.id} className="card flex flex-wrap items-center justify-between gap-3 pr-4">
               <Link
                 to={`/app/orders/${o.id}`}
-                className="flex flex-wrap items-center justify-between gap-3 p-4"
+                className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3 p-4"
               >
                 <div>
                   <p className="font-semibold">
@@ -72,6 +79,26 @@ export function OrdersPage() {
                 </div>
                 <Badge tone={STATUS_TONE[o.status] ?? 'neutral'}>{STATUS_LABEL[o.status]}</Badge>
               </Link>
+              {canReorder(o) && (
+                <Button
+                  variant="secondary"
+                  aria-label={`Reorder token ${o.tokenNumber ?? o.id}`}
+                  onClick={() => {
+                    reorder(
+                      o.outletId,
+                      o.items.map((i) => ({
+                        menuItemId: i.menuItemId,
+                        name: i.name ?? '',
+                        pricePaise: i.pricePaise ?? 0,
+                        qty: i.qty,
+                      })),
+                    );
+                    navigate('/app/checkout');
+                  }}
+                >
+                  Reorder
+                </Button>
+              )}
             </li>
           ))}
         </ul>

@@ -11,7 +11,8 @@ export interface CartLine {
   menuItemId: string;
   name: string;
   pricePaise: number;
-  isVeg: boolean;
+  /** Unknown for lines restored from an earlier order. */
+  isVeg?: boolean;
   qty: number;
 }
 
@@ -27,6 +28,11 @@ interface CartState {
   add: (item: MenuItem) => void;
   setQty: (menuItemId: string, qty: number) => void;
   clear: () => void;
+  /** Replace the cart with the items of an earlier order (prices are re-checked at checkout). */
+  reorder: (
+    outletId: string,
+    items: { menuItemId: string; name: string; pricePaise: number; qty: number }[],
+  ) => void;
   setSlot: (slot: Slot | null) => void;
   /** The key for the next submit: created once, then reused until the attempt changes. */
   ensureKey: () => string;
@@ -90,6 +96,19 @@ export const useCartStore = create<CartState>()(
       },
       clear: () =>
         set({ outletId: null, lines: [], slot: null, checkoutKey: null, pendingOrderId: null }),
+      reorder: (outletId, items) =>
+        set({
+          outletId,
+          lines: items.slice(0, MAX_DISTINCT_ITEMS).map((i) => ({
+            menuItemId: i.menuItemId,
+            name: i.name,
+            pricePaise: i.pricePaise,
+            qty: Math.min(MAX_QTY_PER_ITEM, i.qty),
+          })),
+          slot: null,
+          checkoutKey: null,
+          pendingOrderId: null,
+        }),
       setSlot: (slot) => {
         if (get().slot?.id === slot?.id) return;
         set({ slot, checkoutKey: null });
