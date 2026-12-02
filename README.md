@@ -1,11 +1,48 @@
 # CanteenQ
 
 Campus canteen preorder platform, built as a microservices monorepo. `planning.md` is the single
-source of truth. This repository is at **Phase 1 (gateway and auth)** on top of the Phase 0 skeleton.
-Identity works end to end; there are no ordering features yet.
+source of truth. This repository is at **Phase 2 (catalog and inventory)** on top of Phase 1 (gateway
+and auth) and the Phase 0 skeleton. Identity and the menu work end to end; there is no cart, slot
+picker or checkout yet.
 
 > Microservices add latency and operational weight, and a single campus does not need them. They are
 > a deliberate learning goal. See `docs/adr/`.
+
+## What Phase 2 adds
+
+- **Catalog service:** outlets, menu items (integer paise, four categories) and per-day stock. One
+  seeded outlet (`main-canteen`) with 21 Indian dishes and placeholder images.
+- **Atomic stock reservation:** reserve, confirm and release run as RabbitMQ commands (the order
+  service drives them from Phase 4). A multi-item reserve is one transaction, duplicates are
+  idempotent, a release that arrives first leaves a tombstone, and a worker expires unconfirmed holds.
+  Replies go through an outbox, so they survive a crash or a broker restart.
+- **Frontend:** student menu (search, category and veg filters, sold-out and low-stock labels), staff
+  stock manager (availability switch, today's limit, own outlet only) and admin menu manager
+  (add, edit, delete, availability).
+- Design record: `docs/adr/0007-catalog-inventory-concurrency.md`.
+
+### Catalog API (through the gateway, prefix `/api/v1`)
+
+| Route                                               | Access                                                              |
+| --------------------------------------------------- | ------------------------------------------------------------------- |
+| `GET /outlets`, `/outlets/:id`                      | any signed-in user                                                  |
+| `GET /outlets/:id/menu`                             | any signed-in user; filters `category`, `veg`, `q`, `page`, `limit` |
+| `POST /outlets`, `PATCH /outlets/:id`               | admin                                                               |
+| `POST /menu`, `PATCH /menu/:id`, `DELETE /menu/:id` | admin (delete is a soft delete)                                     |
+| `PATCH /menu/:id/availability`, `/menu/:id/stock`   | admin, or staff of that item's outlet                               |
+
+### Try the menu
+
+```bash
+docker compose up -d --build api-gateway catalog-service   # pick up the Phase 2 services
+npm run seed:demo                                          # users and the demo menu (idempotent)
+cd apps/frontend && npm run dev                            # then open http://localhost:5173
+```
+
+Open the app at `http://localhost:5173`, not `http://127.0.0.1:5173`. The gateway only allows the
+origin in `CLIENT_ORIGIN`, and the browser treats those as different origins. Port 5173 is also
+published by the Compose `frontend` container, so stop it first (`docker compose stop frontend`) or the
+dev server fails with `EACCES`.
 
 ## What Phase 1 adds
 
@@ -137,8 +174,18 @@ npm run test:persistence    # restarts mongodb and rabbitmq, verifies data survi
 npm run test:stack          # live stack: see "Stack tests" above
 ```
 
-`npm run test:integration` also covers the auth service and the gateway against the real MongoDB
-(in-process apps, so only `mongodb` and `rabbitmq` need to be running).
+`npm run test:integration` also covers the auth service, the gateway and the catalog service against
+the real MongoDB and RabbitMQ (in-process apps, so only `mongodb` and `rabbitmq` need to be running).
+
+Two things to know before running it on a machine where the full stack is up:
+
+- The catalog tests start their own command consumer and outbox relay on the real
+  `catalog.commands.v1` queue and the same database. If the Compose `catalog-service` container is
+  running, it competes for those messages and publishes the outbox rows the tests expect to still be
+  pending. Run `docker compose stop catalog-service` first and `docker compose start catalog-service`
+  afterwards. CI starts only `mongodb` and `rabbitmq`, so it is not affected.
+- `catalog-broker-restart.test.ts` stops and starts the real `rabbitmq` container with
+  `docker compose` (it always starts it again). Other running services reconnect on their own.
 
 Scripts from planning.md section 3 that do not exist yet (`test:e2e`,
 `test:concurrency`, `test:faults`, `test:load`) are added in the phase that implements them. They are
