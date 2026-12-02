@@ -79,9 +79,11 @@ jobs:
         run: npm run seed:demo
       - name: Stack tests (login every role through the gateway)
         run: npm run test:stack
+      - name: End-to-end tests (checkout saga across the real services)
+        run: npm run test:e2e
       - name: Diagnostics on failure
         if: failure()
-        run: bash scripts/ci-diagnostics.sh rabbitmq mongodb mongo-init auth-service api-gateway
+        run: bash scripts/ci-diagnostics.sh rabbitmq mongodb mongo-init auth-service api-gateway catalog-service slot-service order-service
       - name: Tear down
         if: always()
         run: docker compose down -v

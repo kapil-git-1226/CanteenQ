@@ -12,7 +12,10 @@ import { LoginPage } from './pages/public/LoginPage';
 import { RegisterPage } from './pages/public/RegisterPage';
 import { StaffHomePage } from './pages/staff/StaffHomePage';
 import { StockPage } from './pages/staff/StockPage';
+import { CheckoutPage } from './pages/student/CheckoutPage';
 import { MenuPage } from './pages/student/MenuPage';
+import { OrderDetailPage } from './pages/student/OrderDetailPage';
+import { OrdersPage } from './pages/student/OrdersPage';
 import { ProfilePage } from './pages/student/ProfilePage';
 import { SlotsPage } from './pages/student/SlotsPage';
 import { StudentHomePage } from './pages/student/StudentHomePage';
@@ -57,6 +60,9 @@ export const appRoutes = (
       <Route path="/app" element={<StudentHomePage />} />
       <Route path="/app/menu" element={<MenuPage />} />
       <Route path="/app/slots" element={<SlotsPage />} />
+      <Route path="/app/checkout" element={<CheckoutPage />} />
+      <Route path="/app/orders" element={<OrdersPage />} />
+      <Route path="/app/orders/:id" element={<OrderDetailPage />} />
       <Route path="/app/profile" element={<ProfilePage />} />
     </Route>
     <Route

@@ -32,6 +32,8 @@ export const slotDtoSchema = z.object({
   endTime: z.string(),
   startsAt: z.string(),
   endsAt: z.string(),
+  /** The instant booking stops: `startsAt` minus the outlet's cutoff. Checkout deadlines use it. */
+  bookingClosesAt: z.string(),
   capacity: z.number().int().nonnegative(),
   held: z.number().int().nonnegative(),
   booked: z.number().int().nonnegative(),

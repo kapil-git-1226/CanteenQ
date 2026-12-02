@@ -5,7 +5,7 @@
 export type RouteMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
 export type RouteAuth = 'none' | 'bearer';
 export type RouteLimiter = 'auth' | 'general';
-export type ServiceKey = 'auth' | 'catalog' | 'slot';
+export type ServiceKey = 'auth' | 'catalog' | 'slot' | 'order';
 
 export interface GatewayRoute {
   method: RouteMethod;
@@ -143,6 +143,31 @@ export const ROUTES: readonly GatewayRoute[] = [
     method: 'patch',
     path: '/api/v1/slots/:id',
     service: 'slot',
+    auth: 'bearer',
+    limiter: 'general',
+  },
+
+  // Orders: checkout, cancellation and reads (Phase 4). `mine` is listed before `:id` so it is
+  // never read as an order id.
+  { method: 'post', path: '/api/v1/orders', service: 'order', auth: 'bearer', limiter: 'general' },
+  {
+    method: 'get',
+    path: '/api/v1/orders/mine',
+    service: 'order',
+    auth: 'bearer',
+    limiter: 'general',
+  },
+  {
+    method: 'get',
+    path: '/api/v1/orders/:id',
+    service: 'order',
+    auth: 'bearer',
+    limiter: 'general',
+  },
+  {
+    method: 'post',
+    path: '/api/v1/orders/:id/cancel',
+    service: 'order',
     auth: 'bearer',
     limiter: 'general',
   },

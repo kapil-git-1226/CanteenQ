@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   LogOut,
   Package,
+  Receipt,
   User,
   UtensilsCrossed,
   type LucideIcon,
@@ -12,6 +13,8 @@ import {
 import { NavLink, useNavigate } from 'react-router-dom';
 import { logout } from '../../features/auth/actions';
 import { ROLE_NAV, type Role } from '../../features/auth/roles';
+import { CartButton } from '../../features/cart/CartButton';
+import { CartDrawer } from '../../features/cart/CartDrawer';
 import { useAuthStore } from '../../store/auth';
 import { Button } from '../ui/Button';
 import { ThemeToggle } from '../ui/ThemeToggle';
@@ -26,6 +29,7 @@ const ICONS: Record<string, LucideIcon> = {
   Stock: Package,
   Pickup: Clock,
   Slots: CalendarClock,
+  Orders: Receipt,
 };
 
 const roleLabel: Record<Role, string> = {
@@ -52,6 +56,7 @@ function BrandAndUser({ onSignOut }: { onSignOut: () => void }) {
   return (
     <div className="flex items-center gap-2">
       <span className="hidden text-sm text-ink-soft sm:inline">{user?.name}</span>
+      {user?.role === 'student' && <CartButton />}
       <ThemeToggle />
       <Button variant="secondary" onClick={onSignOut} aria-label="Sign out">
         <LogOut aria-hidden size={16} />
@@ -122,6 +127,7 @@ export function RoleShell({ role }: { role: Role }) {
       <main className="mx-auto max-w-content px-4 py-8">
         <AnimatedOutlet />
       </main>
+      {!staff && <CartDrawer />}
       {!staff && (
         <nav
           aria-label="Bottom"

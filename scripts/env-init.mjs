@@ -72,6 +72,8 @@ for (const svc of Object.keys(MONGO_SERVICES)) {
 }
 // Phase 1: shared password for the demo accounts created by `npm run seed:demo` (local only).
 ensure('DEMO_PASSWORD', () => `Cq${secret(6)}Aa1`);
+// Phase 4: pickup codes are derived from this secret, so it must stay stable once orders exist.
+ensure('PICKUP_CODE_SECRET', () => secret(32));
 ensure('RATE_LIMIT_AUTH_LIMIT', '40');
 ensure('BCRYPT_COST', '12');
 ensure('RABBITMQ_VHOST', VHOST);

@@ -1,0 +1,44 @@
+import type { OrderContext } from '../config/context.js';
+import { outboxCollection } from '../db/collections.js';
+import { CounterRepository } from '../repositories/counter.repository.js';
+import { OrderRepository } from '../repositories/order.repository.js';
+import { SagaRepository } from '../repositories/saga.repository.js';
+import { CheckoutService } from './checkout.service.js';
+import { OrderEventsService } from './events.service.js';
+import { SagaService } from './saga.service.js';
+
+/** Builds the service graph once so the routes, consumer and worker share one wiring. */
+export function createOrderServices(ctx: OrderContext, clock: () => Date = () => new Date()) {
+  const { config } = ctx;
+  const orders = new OrderRepository();
+  const sagas = new SagaRepository();
+  const counters = new CounterRepository();
+  const events = new OrderEventsService(outboxCollection());
+  const checkout = new CheckoutService(
+    orders,
+    sagas,
+    events,
+    ctx.slots,
+    {
+      checkoutDeadlineMs: config.checkoutDeadlineMs,
+      checkoutMinRemainingMs: config.checkoutMinRemainingMs,
+      sagaStepTimeoutMs: config.sagaStepTimeoutMs,
+    },
+    clock,
+  );
+  const saga = new SagaService(
+    orders,
+    sagas,
+    counters,
+    events,
+    {
+      pickupCodeSecret: config.pickupCodeSecret,
+      stepTimeoutMs: config.sagaStepTimeoutMs,
+      maxAttempts: config.sagaMaxAttempts,
+    },
+    clock,
+  );
+  return { orders, sagas, counters, events, checkout, saga };
+}
+
+export type OrderServices = ReturnType<typeof createOrderServices>;

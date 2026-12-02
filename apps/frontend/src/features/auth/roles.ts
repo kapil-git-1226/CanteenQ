@@ -33,6 +33,7 @@ export const ROLE_NAV: Record<Role, NavEntry[]> = {
     { to: '/app', label: 'Home' },
     { to: '/app/menu', label: 'Menu' },
     { to: '/app/slots', label: 'Pickup' },
+    { to: '/app/orders', label: 'Orders' },
     { to: '/app/profile', label: 'Profile' },
   ],
   staff: [

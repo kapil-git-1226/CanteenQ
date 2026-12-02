@@ -1,0 +1,146 @@
+import { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { Badge } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
+import { Modal } from '../../components/ui/Modal';
+import { formatPrice } from '../../features/catalog/types';
+import { cancelOrder } from '../../features/orders/api';
+import { useOrder } from '../../features/orders/hooks';
+import { STATUS_LABEL, failureMessage } from '../../features/orders/types';
+import { toApiError } from '../../lib/api';
+import { STATUS_TONE } from './OrdersPage';
+
+export function OrderDetailPage() {
+  const { id = '' } = useParams();
+  const { status, order, error, notFound, setOrder } = useOrder(id);
+  const [confirming, setConfirming] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+
+  async function doCancel() {
+    setCancelling(true);
+    setCancelError(null);
+    try {
+      setOrder(await cancelOrder(id));
+      setConfirming(false);
+    } catch (err) {
+      setCancelError(toApiError(err).message);
+    } finally {
+      setCancelling(false);
+    }
+  }
+
+  return (
+    <section aria-labelledby="order-heading" className="space-y-6">
+      <div className="space-y-2">
+        <h1 id="order-heading" className="text-4xl">
+          Order
+        </h1>
+        <div className="double-rule max-w-xs" aria-hidden />
+        <Link to="/app/orders" className="text-sm font-medium text-maroon underline">
+          All orders
+        </Link>
+      </div>
+
+      {notFound && (
+        <div role="alert" className="card p-6">
+          We could not find that order.
+        </div>
+      )}
+      {status === 'error' && !order && (
+        <div role="alert" className="card p-6 text-terracotta">
+          {error ?? 'Could not load this order.'}
+        </div>
+      )}
+      {status === 'loading' && !order && (
+        <div role="status" aria-label="Loading order" className="skeleton h-40 w-full" />
+      )}
+
+      {order && (
+        <div className="card space-y-4 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Badge tone={STATUS_TONE[order.status] ?? 'neutral'}>
+              {STATUS_LABEL[order.status]}
+            </Badge>
+            {order.tokenNumber !== null && (
+              <p>
+                Token{' '}
+                <span className="text-3xl font-semibold text-maroon">{order.tokenNumber}</span>
+              </p>
+            )}
+          </div>
+
+          {order.status === 'FAILED' && <p role="alert">{failureMessage(order.failureReason)}</p>}
+          {(order.status === 'CANCEL_PENDING' || order.status === 'COMPENSATING') && (
+            <p aria-live="polite">Releasing your reservation…</p>
+          )}
+
+          {order.pickupCode && (
+            <div>
+              <p className="text-sm text-ink-soft">Pickup code</p>
+              <p className="font-mono text-xl tracking-widest" data-testid="pickup-code">
+                {order.pickupCode}
+              </p>
+            </div>
+          )}
+
+          <div>
+            <p className="text-sm text-ink-soft">
+              Pickup {new Date(order.slotStartsAt).toLocaleString()}
+            </p>
+            <ul aria-label="Items" className="mt-2 divide-y divide-line">
+              {order.items.map((i) => (
+                <li key={i.menuItemId} className="flex justify-between py-2">
+                  <span>
+                    {i.qty} × {i.name ?? i.menuItemId}
+                  </span>
+                  {i.pricePaise !== null && <span>{formatPrice(i.pricePaise * i.qty)}</span>}
+                </li>
+              ))}
+            </ul>
+            {order.totalPaise !== null && (
+              <p className="mt-2 flex justify-between font-semibold">
+                <span>Total</span>
+                <span>{formatPrice(order.totalPaise)}</span>
+              </p>
+            )}
+          </div>
+
+          <ol aria-label="History" className="space-y-1 text-sm text-ink-soft">
+            {order.history.map((h, i) => (
+              <li key={i}>
+                {new Date(h.at).toLocaleTimeString()} · {STATUS_LABEL[h.status]}
+                {h.note ? ` · ${h.note}` : ''}
+              </li>
+            ))}
+          </ol>
+
+          {order.canCancel && (
+            <Button variant="danger" onClick={() => setConfirming(true)}>
+              Cancel order
+            </Button>
+          )}
+        </div>
+      )}
+
+      <Modal open={confirming} title="Cancel this order?" onClose={() => setConfirming(false)}>
+        <div className="space-y-4">
+          <p>Your pickup window and food are released so others can have them.</p>
+          {cancelError && (
+            <p role="alert" className="text-terracotta">
+              {cancelError}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-3">
+            <Button variant="danger" loading={cancelling} onClick={() => void doCancel()}>
+              Yes, cancel order
+            </Button>
+            <Button variant="secondary" onClick={() => setConfirming(false)}>
+              Keep order
+            </Button>
+          </div>
+        </div>
+      </Modal>
+    </section>
+  );
+}

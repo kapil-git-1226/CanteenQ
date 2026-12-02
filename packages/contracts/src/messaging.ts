@@ -337,6 +337,49 @@ export const slotUpdatedEventSchema = z.object({
   }),
 });
 
+const orderSnapshotPayload = z.object({
+  orderId: z.string(),
+  userId: z.string(),
+  outletId: z.string(),
+  slotId: z.string(),
+  serviceDate: z.string(),
+  status: z.string(),
+  tokenNumber: z.number().int().positive().nullable(),
+  totalPaise: z.number().int().nonnegative().nullable(),
+  items: z.array(
+    z.object({
+      menuItemId: z.string(),
+      name: z.string().nullable(),
+      pricePaise: z.number().int().nonnegative().nullable(),
+      qty: z.number().int().positive(),
+    }),
+  ),
+  failureReason: z.string().nullish(),
+  version: z.number().int().nonnegative(),
+});
+
+/** Order lifecycle events. Sanitized snapshots only: no pickup code, no credentials. */
+export const orderConfirmedEventSchema = z.object({
+  ...envelopeBaseShape,
+  kind: z.literal('event'),
+  type: z.literal('order.confirmed'),
+  payload: orderSnapshotPayload,
+});
+
+export const orderFailedEventSchema = z.object({
+  ...envelopeBaseShape,
+  kind: z.literal('event'),
+  type: z.literal('order.failed'),
+  payload: orderSnapshotPayload,
+});
+
+export const orderCancelledEventSchema = z.object({
+  ...envelopeBaseShape,
+  kind: z.literal('event'),
+  type: z.literal('order.cancelled'),
+  payload: orderSnapshotPayload,
+});
+
 /**
  * Discriminated union over `type`. Each phase adds members; additive optional fields stay in v1,
  * breaking changes get a new `version` with parallel consumers.
@@ -362,6 +405,9 @@ export const messageSchema = z.discriminatedUnion('type', [
   slotReservationFailedEventSchema,
   slotExpiredEventSchema,
   slotUpdatedEventSchema,
+  orderConfirmedEventSchema,
+  orderFailedEventSchema,
+  orderCancelledEventSchema,
 ]);
 
 export type Message = z.infer<typeof messageSchema>;

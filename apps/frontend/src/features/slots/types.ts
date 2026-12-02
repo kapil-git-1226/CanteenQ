@@ -14,6 +14,8 @@ export interface Slot {
   endTime: string;
   startsAt: string;
   endsAt: string;
+  /** When booking stops for this window (start minus the cutoff). Absent on older responses. */
+  bookingClosesAt?: string;
   capacity: number;
   held: number;
   booked: number;

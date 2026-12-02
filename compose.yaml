@@ -246,6 +246,14 @@ services:
       PORT: 4004
       MONGODB_URI: mongodb://${MONGO_ORDER_USER}:${MONGO_ORDER_PASSWORD}@mongodb:27017/canteenq_orders?replicaSet=rs0&authSource=canteenq_orders
       RABBITMQ_URL: amqp://${RABBITMQ_ORDER_USER}:${RABBITMQ_ORDER_PASSWORD}@rabbitmq:5672/${RABBITMQ_VHOST}
+      JWT_PUBLIC_KEY_PATH: /run/keys/public/access-public.pem
+      SERVICE_PRIVATE_KEY_PATH: /run/secrets/service-private.pem
+      SLOT_URL: http://slot-service:4003
+      PICKUP_CODE_SECRET: ${PICKUP_CODE_SECRET:?run npm run env:init to generate PICKUP_CODE_SECRET}
+    volumes:
+      # Public keys to verify tokens, plus this service's own key for calling the slot service.
+      - ./.secrets/keys/public:/run/keys/public:ro
+      - ./.secrets/keys/private/order-service.pem:/run/secrets/service-private.pem:ro
     healthcheck:
       test:
         [

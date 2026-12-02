@@ -31,7 +31,12 @@ const app = buildApp({
     { name: 'notification', url: env.NOTIFICATION_URL },
     { name: 'analytics', url: env.ANALYTICS_URL },
   ],
-  targets: { auth: env.AUTH_URL, catalog: env.CATALOG_URL, slot: env.SLOT_URL },
+  targets: {
+    auth: env.AUTH_URL,
+    catalog: env.CATALOG_URL,
+    slot: env.SLOT_URL,
+    order: env.ORDER_URL,
+  },
   verifyAccessToken: createAccessTokenVerifier({
     publicKey,
     issuer: env.JWT_ISSUER,

@@ -1,5 +1,6 @@
 import { api, refreshAccessToken } from '../../lib/api';
 import { useAuthStore, type SessionPayload } from '../../store/auth';
+import { useCartStore } from '../../store/cart';
 import type { LoginValues, RegisterValues } from './schemas';
 
 /** Restore a session from the httpOnly refresh cookie when the app loads. */
@@ -32,5 +33,7 @@ export async function logout(): Promise<void> {
     await api.post('/auth/logout');
   } finally {
     useAuthStore.getState().clearSession();
+    // A cart on a shared device must not carry over to the next person.
+    useCartStore.getState().clear();
   }
 }

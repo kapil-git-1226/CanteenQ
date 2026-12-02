@@ -39,6 +39,7 @@ export function toSlotDto(slot: SlotRecord, config: SlotConfigRecord, now: Date)
     endTime: slot.endTime,
     startsAt: slot.startsAt.toISOString(),
     endsAt: slot.endsAt.toISOString(),
+    bookingClosesAt: new Date(slot.startsAt.getTime() - config.cutoffMins * 60_000).toISOString(),
     capacity: slot.capacity,
     held: slot.held,
     booked: slot.booked,

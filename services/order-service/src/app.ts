@@ -6,17 +6,23 @@ import {
 } from '@canteenq/http-common';
 import type { Logger } from '@canteenq/logger';
 import type { Express } from 'express';
+import type { OrderContext } from './config/context.js';
 import { SERVICE_NAME } from './config/logger.js';
+import { createOrderModule } from './routes/index.js';
+import type { OrderServices } from './services/container.js';
 
 export interface AppDeps {
   logger: Logger;
   checks: ReadinessCheck[];
   lifecycle?: Lifecycle;
+  ctx: OrderContext;
+  /** Pre-built service graph, so the server's consumer and worker share the routes' wiring. */
+  services?: OrderServices;
 }
 
 /**
- * Phase 0 skeleton: health endpoints, request IDs and error envelopes only. Domain routes are
- * registered here in later phases. Internal service: never called directly by browsers.
+ * Order service: checkout, cancellation and order reads. Internal service: browsers reach it
+ * only through the gateway.
  */
 export function buildApp(deps: AppDeps): Express {
   const app = createBaseApp({
@@ -25,5 +31,6 @@ export function buildApp(deps: AppDeps): Express {
     checks: deps.checks,
     lifecycle: deps.lifecycle,
   });
+  app.use(createOrderModule(deps.ctx, deps.services).publicRouter);
   return finalizeApp(app);
 }

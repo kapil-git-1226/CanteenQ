@@ -1,12 +1,52 @@
 # CanteenQ
 
 Campus canteen preorder platform, built as a microservices monorepo. `planning.md` is the single
-source of truth. This repository is at **Phase 3 (slot service)** on top of Phase 2 (catalog and
-inventory), Phase 1 (gateway and auth) and the Phase 0 skeleton. Identity, the menu and pickup
-windows work end to end; there is no cart or checkout yet.
+source of truth. This repository is at **Phase 4 (orders and checkout saga)** on top of Phase 3
+(slot service), Phase 2 (catalog and inventory), Phase 1 (gateway and auth) and the Phase 0
+skeleton. A student can fill a cart, pick a window and place a pay-at-counter order. The kitchen
+board, QR scan and online payment come in later phases.
 
 > Microservices add latency and operational weight, and a single campus does not need them. They are
 > a deliberate learning goal. See `docs/adr/`.
+
+## What Phase 4 adds
+
+- **Order service and checkout saga:** `POST /orders` accepts a cart and returns 202. A saga then
+  reserves the pickup window, reserves the food, confirms both and only then marks the order
+  `PLACED` with a token number. Any failure releases both reservations; the order is `FAILED` only
+  after both releases are acknowledged. A recovery worker re-sends unanswered commands and
+  compensates checkouts that pass their deadline.
+- **Safe retries:** every checkout carries an `Idempotency-Key` UUID. The same key and body return
+  the same order; the same key with a different body is `409`.
+- **Cancel:** a student can cancel a `PLACED` order; the window and food are released.
+- **Pickup code:** derived from `PICKUP_CODE_SECRET`, only its hash is stored, shown only to the
+  student who owns the order. There is no QR yet (Phase 6).
+- **Frontend:** add to cart on menu cards, a cart sheet with a navbar badge, a checkout page (review,
+  pickup window, confirm, live progress), **Orders** history and an order page with cancel.
+- Design record: `docs/adr/0009-checkout-saga-and-orders.md`.
+
+### Order API (through the gateway, prefix `/api/v1`)
+
+| Route                     | Access                                                                     |
+| ------------------------- | -------------------------------------------------------------------------- |
+| `POST /orders`            | student; `Idempotency-Key` header; `{outletId,slotId,items,paymentMethod}` |
+| `GET /orders/mine`        | student; paged                                                             |
+| `GET /orders/:id`         | owner (with code), staff of that outlet and admin (without code)           |
+| `POST /orders/:id/cancel` | student who owns a `PLACED` order                                          |
+
+### Try checkout
+
+```bash
+npm run env:init                                        # adds PICKUP_CODE_SECRET (existing values are kept)
+docker compose up -d --build api-gateway order-service slot-service catalog-service
+npm run seed:demo
+npm run test:e2e                                        # real stack: placed, failed, cancelled, 50 concurrent
+cd apps/frontend && npm run dev                         # student1@canteenq.local: Menu, Add, Checkout
+```
+
+Deviations: no checkout-specific rate limiter (the gateway's general one applies), online payment
+is rejected until its phase, and the cart sheet is a bottom sheet / centred dialog rather than a
+side drawer.
 
 ## What Phase 3 adds
 
@@ -207,6 +247,7 @@ npm run test:integration    # needs: docker compose up -d --wait mongodb rabbitm
 npm run test:concurrency    # same infrastructure: parallel transactions against the slot service
 npm run test:persistence    # restarts mongodb and rabbitmq, verifies data survived
 npm run test:stack          # live stack: see "Stack tests" above
+npm run test:e2e            # live stack, seeded: checkout saga across the real services
 ```
 
 `npm run test:integration` also covers the auth service, the gateway and the catalog service against
@@ -214,18 +255,17 @@ the real MongoDB and RabbitMQ (in-process apps, so only `mongodb` and `rabbitmq`
 
 Two things to know before running it on a machine where the full stack is up:
 
-- The catalog and slot tests start their own command consumer and outbox relay on the real
-  `catalog.commands.v1` and `slot.commands.v1` queues and the same databases. If the Compose
-  `catalog-service` or `slot-service` container is running, it competes for those messages and
-  publishes the outbox rows the tests expect to still be pending. Run
-  `docker compose stop catalog-service slot-service` first and `docker compose start
-catalog-service slot-service` afterwards. CI starts only `mongodb` and `rabbitmq`, so it is not
+- The catalog, slot and order tests start their own consumers and outbox relay on the real
+  `catalog.commands.v1`, `slot.commands.v1` and `order.events.v1` queues and the same databases. If
+  the Compose `catalog-service`, `slot-service` or `order-service` container is running, it competes
+  for those messages and publishes the outbox rows the tests expect to still be pending. Run
+  `docker compose stop catalog-service slot-service order-service` first and `docker compose start
+catalog-service slot-service order-service` afterwards. CI starts only `mongodb` and `rabbitmq`, so it is not
   affected.
 - `catalog-broker-restart.test.ts` stops and starts the real `rabbitmq` container with
   `docker compose` (it always starts it again). Other running services reconnect on their own.
 
-Scripts from planning.md section 3 that do not exist yet (`test:e2e`,
-`test:faults`, `test:load`) are added in the phase that implements them. They are
+Scripts from planning.md section 3 that do not exist yet (`test:faults`, `test:load`) are added in the phase that implements them. They are
 intentionally not stubbed.
 
 ### Infrastructure bootstrap order

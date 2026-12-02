@@ -1,4 +1,5 @@
 import { MapPin } from 'lucide-react';
+import { AddToCart } from '../../features/cart/AddToCart';
 import { useOutlets, useMenu } from '../../features/catalog/hooks';
 import { MenuFilterBar, Pagination, useMenuFilterState } from '../../features/catalog/MenuFilters';
 import { MenuGrid } from '../../features/catalog/MenuGrid';
@@ -54,6 +55,11 @@ export function MenuPage() {
             items={menu.items}
             error={menu.error}
             onRetry={menu.reload}
+            renderActions={(item) => (
+              <div className="pt-2">
+                <AddToCart item={item} />
+              </div>
+            )}
             emptyMessage={
               filterState.hasActiveFilters
                 ? 'Nothing matches those filters. Try clearing the search or category.'

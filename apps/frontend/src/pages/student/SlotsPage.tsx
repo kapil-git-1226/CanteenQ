@@ -5,7 +5,7 @@ import { useOutlets } from '../../features/catalog/hooks';
 import { SlotPicker } from '../../features/slots/SlotPicker';
 import { CROWD_LABEL, formatWindow, type Slot } from '../../features/slots/types';
 
-/** Browse pickup windows and their crowd levels. Holding a window happens at checkout (Phase 4). */
+/** Browse pickup windows and their crowd levels. A window is held at checkout. */
 export function SlotsPage() {
   const outlets = useOutlets();
   const outlet = outlets.outlets.find((o) => o.active) ?? null;
@@ -59,7 +59,7 @@ export function SlotsPage() {
                 <span className="font-semibold">Selected: {formatWindow(selected)}</span>{' '}
                 <span className="text-ink-soft">
                   ({CROWD_LABEL[selected.crowd]}, {selected.remaining} places left). Your place is
-                  held when you check out, which arrives in the next phase.
+                  held when you check out.
                 </span>
               </p>
             ) : (

@@ -1,0 +1,110 @@
+import { randomUUID } from 'node:crypto';
+import { EXCHANGES, type Message } from '@canteenq/contracts';
+import { enqueueOutbox, type OutboxRecord } from '@canteenq/messaging';
+import type { Collection } from 'mongodb';
+import type { ClientSession } from 'mongoose';
+import type { SagaCommand } from '../domain/saga.js';
+import type { OrderRecord } from '../models/order.model.js';
+import type { SagaRecord } from '../models/saga.model.js';
+
+const PRODUCER = 'order-service';
+
+/**
+ * Everything the order service sends leaves through the outbox, in the same transaction as the
+ * state change that caused it. So a command exists if and only if the saga step that sends it was
+ * recorded, and a crash between "decided" and "sent" cannot lose it.
+ */
+export class OrderEventsService {
+  constructor(private readonly outbox: Collection<OutboxRecord>) {}
+
+  private envelope(
+    kind: 'command' | 'event',
+    type: Message['type'],
+    order: OrderRecord,
+    payload: unknown,
+    causationId?: string,
+  ): Message {
+    const orderId = order._id.toString();
+    return {
+      messageId: randomUUID(),
+      kind,
+      type,
+      version: 1,
+      occurredAt: new Date().toISOString(),
+      producer: PRODUCER,
+      correlationId: orderId,
+      ...(causationId ? { causationId } : {}),
+      aggregateId: orderId,
+      aggregateVersion: order.version,
+      payload,
+    } as Message;
+  }
+
+  /**
+   * Send one saga command. The payload is built from the order and the saga's deadline, and the
+   * `operationId` is stable per step, so a re-send is recognisably the same operation. The
+   * receiving services are idempotent per order, so a duplicate command is harmless.
+   */
+  command(
+    type: SagaCommand,
+    order: OrderRecord,
+    saga: Pick<SagaRecord, 'deadline'>,
+    session: ClientSession,
+  ): Promise<void> {
+    const orderId = order._id.toString();
+    const expiresAt = saga.deadline.toISOString();
+    const payloads: Record<SagaCommand, unknown> = {
+      'slot.reserve': {
+        orderId,
+        outletId: order.outletId,
+        slotId: order.slotId,
+        expiresAt,
+        operationId: `${orderId}:slot-reserve`,
+      },
+      'inventory.reserve': {
+        orderId,
+        outletId: order.outletId,
+        serviceDate: order.serviceDate,
+        items: order.items.map((i) => ({ menuItemId: i.menuItemId, qty: i.qty })),
+        expiresAt,
+        operationId: `${orderId}:inventory-reserve`,
+      },
+      'slot.confirm': { orderId, operationId: `${orderId}:slot-confirm` },
+      'inventory.confirm': { orderId, operationId: `${orderId}:inventory-confirm` },
+      'slot.release': { orderId, operationId: `${orderId}:slot-release` },
+      'inventory.release': { orderId, operationId: `${orderId}:inventory-release` },
+    };
+    return enqueueOutbox(
+      this.outbox,
+      this.envelope('command', type, order, payloads[type]),
+      { exchange: EXCHANGES.commands, routingKey: type },
+      session,
+    );
+  }
+
+  /** A lifecycle event with a sanitized snapshot: no pickup code, no credentials. */
+  orderEvent(
+    type: 'order.confirmed' | 'order.failed' | 'order.cancelled',
+    order: OrderRecord,
+    session: ClientSession,
+  ): Promise<void> {
+    return enqueueOutbox(
+      this.outbox,
+      this.envelope('event', type, order, {
+        orderId: order._id.toString(),
+        userId: order.userId,
+        outletId: order.outletId,
+        slotId: order.slotId,
+        serviceDate: order.serviceDate,
+        status: order.status,
+        tokenNumber: order.tokenNumber,
+        totalPaise: order.totalPaise,
+        items: order.items,
+        failureReason: order.failureReason,
+        version: order.version,
+      }),
+      { exchange: EXCHANGES.events, routingKey: type },
+      session,
+    );
+  }
+}
