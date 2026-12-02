@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useAuthStore } from '../../store/auth';
 
 export function StudentHomePage() {
@@ -10,9 +11,15 @@ export function StudentHomePage() {
       <div className="double-rule max-w-xs" aria-hidden />
       <div className="card p-6">
         <p className="text-ink-soft">
-          You are signed in as a student. Browsing the menu, picking a pickup window and tracking
-          orders arrive in the next phases.
+          Browse today&apos;s menu to see what is fresh and what is sold out. Picking a pickup
+          window and tracking orders arrive in the next phases.
         </p>
+        <Link
+          to="/app/menu"
+          className="mt-4 inline-flex min-h-[44px] items-center rounded-control bg-maroon px-5 text-sm font-medium text-white transition-colors hover:bg-maroon-dark"
+        >
+          View the menu
+        </Link>
       </div>
     </section>
   );

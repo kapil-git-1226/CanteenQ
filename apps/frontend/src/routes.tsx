@@ -4,11 +4,14 @@ import { AnimatedOutlet } from './components/layout/AnimatedOutlet';
 import { RoleShell } from './components/layout/RoleShell';
 import { ProtectedRoute, PublicOnlyRoute, RoleRedirect } from './features/auth/ProtectedRoute';
 import { AdminHomePage } from './pages/admin/AdminHomePage';
+import { MenuManagerPage } from './pages/admin/MenuManagerPage';
 import { DesignPage } from './pages/public/DesignPage';
 import { FoundationPage } from './pages/public/FoundationPage';
 import { LoginPage } from './pages/public/LoginPage';
 import { RegisterPage } from './pages/public/RegisterPage';
 import { StaffHomePage } from './pages/staff/StaffHomePage';
+import { StockPage } from './pages/staff/StockPage';
+import { MenuPage } from './pages/student/MenuPage';
 import { ProfilePage } from './pages/student/ProfilePage';
 import { StudentHomePage } from './pages/student/StudentHomePage';
 
@@ -50,6 +53,7 @@ export const appRoutes = (
       }
     >
       <Route path="/app" element={<StudentHomePage />} />
+      <Route path="/app/menu" element={<MenuPage />} />
       <Route path="/app/profile" element={<ProfilePage />} />
     </Route>
     <Route
@@ -60,6 +64,7 @@ export const appRoutes = (
       }
     >
       <Route path="/staff" element={<StaffHomePage />} />
+      <Route path="/staff/stock" element={<StockPage />} />
     </Route>
     <Route
       element={
@@ -69,6 +74,7 @@ export const appRoutes = (
       }
     >
       <Route path="/admin" element={<AdminHomePage />} />
+      <Route path="/admin/menu" element={<MenuManagerPage />} />
     </Route>
   </>
 );

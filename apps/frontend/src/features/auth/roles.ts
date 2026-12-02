@@ -31,8 +31,15 @@ export interface NavEntry {
 export const ROLE_NAV: Record<Role, NavEntry[]> = {
   student: [
     { to: '/app', label: 'Home' },
+    { to: '/app/menu', label: 'Menu' },
     { to: '/app/profile', label: 'Profile' },
   ],
-  staff: [{ to: '/staff', label: 'Kitchen' }],
-  admin: [{ to: '/admin', label: 'Overview' }],
+  staff: [
+    { to: '/staff', label: 'Kitchen' },
+    { to: '/staff/stock', label: 'Stock' },
+  ],
+  admin: [
+    { to: '/admin', label: 'Overview' },
+    { to: '/admin/menu', label: 'Menu' },
+  ],
 };

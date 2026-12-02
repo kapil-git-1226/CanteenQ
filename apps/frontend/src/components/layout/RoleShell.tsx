@@ -1,4 +1,12 @@
-import { LayoutDashboard, LogOut, User, UtensilsCrossed, type LucideIcon } from 'lucide-react';
+import {
+  BookOpen,
+  LayoutDashboard,
+  LogOut,
+  Package,
+  User,
+  UtensilsCrossed,
+  type LucideIcon,
+} from 'lucide-react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { logout } from '../../features/auth/actions';
 import { ROLE_NAV, type Role } from '../../features/auth/roles';
@@ -12,6 +20,8 @@ const ICONS: Record<string, LucideIcon> = {
   Profile: User,
   Kitchen: UtensilsCrossed,
   Overview: LayoutDashboard,
+  Menu: BookOpen,
+  Stock: Package,
 };
 
 const roleLabel: Record<Role, string> = {
