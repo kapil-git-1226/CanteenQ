@@ -1,12 +1,46 @@
 # CanteenQ
 
 Campus canteen preorder platform, built as a microservices monorepo. `planning.md` is the single
-source of truth. This repository is at **Phase 2 (catalog and inventory)** on top of Phase 1 (gateway
-and auth) and the Phase 0 skeleton. Identity and the menu work end to end; there is no cart, slot
-picker or checkout yet.
+source of truth. This repository is at **Phase 3 (slot service)** on top of Phase 2 (catalog and
+inventory), Phase 1 (gateway and auth) and the Phase 0 skeleton. Identity, the menu and pickup
+windows work end to end; there is no cart or checkout yet.
 
 > Microservices add latency and operational weight, and a single campus does not need them. They are
 > a deliberate learning goal. See `docs/adr/`.
+
+## What Phase 3 adds
+
+- **Slot service:** pickup windows per outlet and day, each with a capacity. Opening hours and the
+  active flag are copied from the catalog outlet; window length, capacity and booking cutoff are set
+  here. Today's and tomorrow's windows are generated automatically and on demand, safely repeatable.
+- **No overbooking:** a hold is one conditional update, so a window with 10 places given 50 parallel
+  requests ends with exactly 10 holds and 40 refusals. Reserve, confirm and release are RabbitMQ
+  commands (the order service drives them from Phase 4). Unconfirmed holds expire, a release that
+  arrives first leaves a tombstone, and expiry and confirmation cannot both succeed.
+- **Frontend:** a student **Pickup** page with a `SlotPicker` (crowd level, places left, full or closed
+  windows disabled, a chosen window re-checked with the server) and an admin **Slots** page
+  (settings, generate, per-window capacity and open/closed).
+- Design record: `docs/adr/0008-slot-scheduling-and-capacity.md`.
+
+### Slot API (through the gateway, prefix `/api/v1`)
+
+| Route                                 | Access                                                |
+| ------------------------------------- | ----------------------------------------------------- |
+| `GET /outlets/:id/slots?date=`        | any signed-in user; defaults to today at the outlet   |
+| `GET`, `PUT /outlets/:id/slot-config` | admin; window length, capacity per window, cutoff     |
+| `POST /outlets/:id/slots/generate`    | admin; `{ "days": 1-7 }`, never rewrites existing     |
+| `PATCH /slots/:id`                    | admin; `capacity` (not below held + booked), `status` |
+
+### Try the slots
+
+```bash
+docker compose up -d --build api-gateway slot-service   # pick up the Phase 3 services
+npm run seed:demo                                       # also creates slots for main-canteen
+cd apps/frontend && npm run dev                         # sign in as student1@canteenq.local
+```
+
+Open **Pickup** as a student, and **Slots** as `admin@canteenq.local`. The slot service gets outlet
+hours from the catalog, so keep `catalog-service` running.
 
 ## What Phase 2 adds
 
@@ -170,6 +204,7 @@ npm run lint
 npm run typecheck
 npm test                    # unit tests: all packages, services and the frontend
 npm run test:integration    # needs: docker compose up -d --wait mongodb rabbitmq && docker compose run --rm mongo-init
+npm run test:concurrency    # same infrastructure: parallel transactions against the slot service
 npm run test:persistence    # restarts mongodb and rabbitmq, verifies data survived
 npm run test:stack          # live stack: see "Stack tests" above
 ```
@@ -179,16 +214,18 @@ the real MongoDB and RabbitMQ (in-process apps, so only `mongodb` and `rabbitmq`
 
 Two things to know before running it on a machine where the full stack is up:
 
-- The catalog tests start their own command consumer and outbox relay on the real
-  `catalog.commands.v1` queue and the same database. If the Compose `catalog-service` container is
-  running, it competes for those messages and publishes the outbox rows the tests expect to still be
-  pending. Run `docker compose stop catalog-service` first and `docker compose start catalog-service`
-  afterwards. CI starts only `mongodb` and `rabbitmq`, so it is not affected.
+- The catalog and slot tests start their own command consumer and outbox relay on the real
+  `catalog.commands.v1` and `slot.commands.v1` queues and the same databases. If the Compose
+  `catalog-service` or `slot-service` container is running, it competes for those messages and
+  publishes the outbox rows the tests expect to still be pending. Run
+  `docker compose stop catalog-service slot-service` first and `docker compose start
+catalog-service slot-service` afterwards. CI starts only `mongodb` and `rabbitmq`, so it is not
+  affected.
 - `catalog-broker-restart.test.ts` stops and starts the real `rabbitmq` container with
   `docker compose` (it always starts it again). Other running services reconnect on their own.
 
 Scripts from planning.md section 3 that do not exist yet (`test:e2e`,
-`test:concurrency`, `test:faults`, `test:load`) are added in the phase that implements them. They are
+`test:faults`, `test:load`) are added in the phase that implements them. They are
 intentionally not stubbed.
 
 ### Infrastructure bootstrap order

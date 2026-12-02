@@ -24,6 +24,7 @@
     "test": "npm run build:packages && npm run test --workspaces --if-present",
     "seed:demo": "node scripts/seed-demo.mjs",
     "test:integration": "vitest run --config tests/integration/vitest.config.ts",
+    "test:concurrency": "vitest run --config tests/concurrency/vitest.config.ts",
     "test:stack": "vitest run --config tests/stack/vitest.config.ts",
     "test:persistence": "node scripts/verify-persistence.mjs",
     "dev": "node scripts/dev.mjs",

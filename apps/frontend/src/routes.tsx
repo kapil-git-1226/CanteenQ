@@ -5,6 +5,7 @@ import { RoleShell } from './components/layout/RoleShell';
 import { ProtectedRoute, PublicOnlyRoute, RoleRedirect } from './features/auth/ProtectedRoute';
 import { AdminHomePage } from './pages/admin/AdminHomePage';
 import { MenuManagerPage } from './pages/admin/MenuManagerPage';
+import { SlotSettingsPage } from './pages/admin/SlotSettingsPage';
 import { DesignPage } from './pages/public/DesignPage';
 import { FoundationPage } from './pages/public/FoundationPage';
 import { LoginPage } from './pages/public/LoginPage';
@@ -13,6 +14,7 @@ import { StaffHomePage } from './pages/staff/StaffHomePage';
 import { StockPage } from './pages/staff/StockPage';
 import { MenuPage } from './pages/student/MenuPage';
 import { ProfilePage } from './pages/student/ProfilePage';
+import { SlotsPage } from './pages/student/SlotsPage';
 import { StudentHomePage } from './pages/student/StudentHomePage';
 
 /** Route tree. Role areas are guarded client-side; the API enforces the same rules server-side. */
@@ -54,6 +56,7 @@ export const appRoutes = (
     >
       <Route path="/app" element={<StudentHomePage />} />
       <Route path="/app/menu" element={<MenuPage />} />
+      <Route path="/app/slots" element={<SlotsPage />} />
       <Route path="/app/profile" element={<ProfilePage />} />
     </Route>
     <Route
@@ -75,6 +78,7 @@ export const appRoutes = (
     >
       <Route path="/admin" element={<AdminHomePage />} />
       <Route path="/admin/menu" element={<MenuManagerPage />} />
+      <Route path="/admin/slots" element={<SlotSettingsPage />} />
     </Route>
   </>
 );

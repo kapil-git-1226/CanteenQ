@@ -6,17 +6,23 @@ import {
 } from '@canteenq/http-common';
 import type { Logger } from '@canteenq/logger';
 import type { Express } from 'express';
+import type { SlotContext } from './config/context.js';
 import { SERVICE_NAME } from './config/logger.js';
+import { createSlotModule } from './routes/index.js';
+import type { SlotServices } from './services/container.js';
 
 export interface AppDeps {
   logger: Logger;
   checks: ReadinessCheck[];
   lifecycle?: Lifecycle;
+  ctx: SlotContext;
+  /** Pre-built service graph, so the server's consumers and workers share the HTTP routes' wiring. */
+  services?: SlotServices;
 }
 
 /**
- * Phase 0 skeleton: health endpoints, request IDs and error envelopes only. Domain routes are
- * registered here in later phases. Internal service: never called directly by browsers.
+ * Slot service: pickup windows and their capacity. Internal service: browsers reach it only
+ * through the gateway. `/internal/*` additionally requires a service token.
  */
 export function buildApp(deps: AppDeps): Express {
   const app = createBaseApp({
@@ -25,5 +31,8 @@ export function buildApp(deps: AppDeps): Express {
     checks: deps.checks,
     lifecycle: deps.lifecycle,
   });
+  const { publicRouter, internalRouter } = createSlotModule(deps.ctx, deps.logger, deps.services);
+  app.use(publicRouter);
+  app.use(internalRouter);
   return finalizeApp(app);
 }

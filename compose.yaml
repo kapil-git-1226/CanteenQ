@@ -214,6 +214,14 @@ services:
       PORT: 4003
       MONGODB_URI: mongodb://${MONGO_SLOT_USER}:${MONGO_SLOT_PASSWORD}@mongodb:27017/canteenq_slots?replicaSet=rs0&authSource=canteenq_slots
       RABBITMQ_URL: amqp://${RABBITMQ_SLOT_USER}:${RABBITMQ_SLOT_PASSWORD}@rabbitmq:5672/${RABBITMQ_VHOST}
+      JWT_PUBLIC_KEY_PATH: /run/keys/public/access-public.pem
+      SERVICE_PUBLIC_KEYS_DIR: /run/keys/public
+      SERVICE_PRIVATE_KEY_PATH: /run/secrets/service-private.pem
+      CATALOG_URL: http://catalog-service:4002
+    volumes:
+      # Public keys to verify tokens, plus this service's own key for calling the catalog.
+      - ./.secrets/keys/public:/run/keys/public:ro
+      - ./.secrets/keys/private/slot-service.pem:/run/secrets/service-private.pem:ro
     healthcheck:
       test:
         [

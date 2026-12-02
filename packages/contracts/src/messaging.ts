@@ -28,6 +28,9 @@ export const COMMAND_ROUTING_KEYS = {
   inventoryReserve: 'inventory.reserve',
   inventoryConfirm: 'inventory.confirm',
   inventoryRelease: 'inventory.release',
+  slotReserve: 'slot.reserve',
+  slotConfirm: 'slot.confirm',
+  slotRelease: 'slot.release',
 } as const;
 
 /** Queues each service declares at startup. Gateway has none. Domain bindings arrive per phase. */
@@ -211,6 +214,129 @@ export const menuAvailabilityChangedEventSchema = z.object({
   }),
 });
 
+/** Reasons a slot command was rejected as a business decision (acked, with a reply event). */
+export const SLOT_REASON_CODES = [
+  'OUTLET_NOT_FOUND',
+  'OUTLET_INACTIVE',
+  'SLOT_NOT_FOUND',
+  'SLOT_CLOSED',
+  'SLOT_FULL',
+  'SLOT_CUTOFF_PASSED',
+  'ALREADY_RELEASED',
+  'RESERVATION_EXPIRED',
+  'RESERVATION_NOT_FOUND',
+  'DUPLICATE_PAYLOAD_MISMATCH',
+] as const;
+export const slotReasonCodeSchema = z.enum(SLOT_REASON_CODES);
+export type SlotReasonCode = z.infer<typeof slotReasonCodeSchema>;
+
+/** Order -> slot: hold one place in a slot until `expiresAt` (planning.md section 5). */
+export const slotReserveCommandSchema = z.object({
+  ...envelopeBaseShape,
+  kind: z.literal('command'),
+  type: z.literal('slot.reserve'),
+  payload: z.object({
+    orderId: z.string().min(1),
+    outletId: z.string().min(1),
+    slotId: z.string().min(1).max(64),
+    expiresAt: isoInstant,
+    operationId: z.string().optional(),
+  }),
+});
+
+export const slotConfirmCommandSchema = z.object({
+  ...envelopeBaseShape,
+  kind: z.literal('command'),
+  type: z.literal('slot.confirm'),
+  payload: z.object({ orderId: z.string().min(1), operationId: z.string().optional() }),
+});
+
+export const slotReleaseCommandSchema = z.object({
+  ...envelopeBaseShape,
+  kind: z.literal('command'),
+  type: z.literal('slot.release'),
+  payload: z.object({ orderId: z.string().min(1), operationId: z.string().optional() }),
+});
+
+export const slotReservedEventSchema = z.object({
+  ...envelopeBaseShape,
+  kind: z.literal('event'),
+  type: z.literal('slot.reserved'),
+  payload: z.object({
+    orderId: z.string(),
+    reservationId: z.string(),
+    slotId: z.string(),
+    outletId: z.string(),
+    serviceDate: z.string(),
+    startsAt: isoInstant,
+    endsAt: isoInstant,
+    state: z.literal('HELD'),
+    expiresAt: isoInstant,
+    operationId: z.string().nullish(),
+  }),
+});
+
+export const slotConfirmedEventSchema = z.object({
+  ...envelopeBaseShape,
+  kind: z.literal('event'),
+  type: z.literal('slot.confirmed'),
+  payload: z.object({
+    orderId: z.string(),
+    reservationId: z.string(),
+    slotId: z.string(),
+    state: z.literal('CONFIRMED'),
+  }),
+});
+
+export const slotReleasedEventSchema = z.object({
+  ...envelopeBaseShape,
+  kind: z.literal('event'),
+  type: z.literal('slot.released'),
+  payload: z.object({
+    orderId: z.string(),
+    reservationId: z.string().nullish(),
+    slotId: z.string().nullish(),
+    state: z.literal('RELEASED'),
+  }),
+});
+
+export const slotReservationFailedEventSchema = z.object({
+  ...envelopeBaseShape,
+  kind: z.literal('event'),
+  type: z.literal('slot.reservation_failed'),
+  payload: z.object({
+    orderId: z.string(),
+    slotId: z.string().nullish(),
+    outletId: z.string().nullish(),
+    reasonCode: slotReasonCodeSchema,
+    message: z.string(),
+  }),
+});
+
+export const slotExpiredEventSchema = z.object({
+  ...envelopeBaseShape,
+  kind: z.literal('event'),
+  type: z.literal('slot.expired'),
+  payload: z.object({ orderId: z.string(), reservationId: z.string(), slotId: z.string() }),
+});
+
+/** Any change to a slot's counters, capacity or status; an invalidation with the new numbers. */
+export const slotUpdatedEventSchema = z.object({
+  ...envelopeBaseShape,
+  kind: z.literal('event'),
+  type: z.literal('slot.updated'),
+  payload: z.object({
+    slotId: z.string(),
+    outletId: z.string(),
+    serviceDate: z.string(),
+    capacity: z.number().int().nonnegative(),
+    held: z.number().int().nonnegative(),
+    booked: z.number().int().nonnegative(),
+    status: z.enum(['open', 'closed']),
+    version: z.number().int().nonnegative(),
+  }),
+});
+
 /**
  * Discriminated union over `type`. Each phase adds members; additive optional fields stay in v1,
  * breaking changes get a new `version` with parallel consumers.
@@ -227,6 +353,15 @@ export const messageSchema = z.discriminatedUnion('type', [
   inventoryExpiredEventSchema,
   outletUpdatedEventSchema,
   menuAvailabilityChangedEventSchema,
+  slotReserveCommandSchema,
+  slotConfirmCommandSchema,
+  slotReleaseCommandSchema,
+  slotReservedEventSchema,
+  slotConfirmedEventSchema,
+  slotReleasedEventSchema,
+  slotReservationFailedEventSchema,
+  slotExpiredEventSchema,
+  slotUpdatedEventSchema,
 ]);
 
 export type Message = z.infer<typeof messageSchema>;

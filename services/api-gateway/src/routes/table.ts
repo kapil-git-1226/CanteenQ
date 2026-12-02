@@ -5,7 +5,7 @@
 export type RouteMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
 export type RouteAuth = 'none' | 'bearer';
 export type RouteLimiter = 'auth' | 'general';
-export type ServiceKey = 'auth' | 'catalog';
+export type ServiceKey = 'auth' | 'catalog' | 'slot';
 
 export interface GatewayRoute {
   method: RouteMethod;
@@ -105,6 +105,44 @@ export const ROUTES: readonly GatewayRoute[] = [
     method: 'patch',
     path: '/api/v1/menu/:id/stock',
     service: 'catalog',
+    auth: 'bearer',
+    limiter: 'general',
+  },
+
+  // Slots: pickup windows and capacity (Phase 3). Reserve/confirm/release are broker commands,
+  // never HTTP, so they have no route here.
+  {
+    method: 'get',
+    path: '/api/v1/outlets/:id/slots',
+    service: 'slot',
+    auth: 'bearer',
+    limiter: 'general',
+  },
+  {
+    method: 'get',
+    path: '/api/v1/outlets/:id/slot-config',
+    service: 'slot',
+    auth: 'bearer',
+    limiter: 'general',
+  },
+  {
+    method: 'put',
+    path: '/api/v1/outlets/:id/slot-config',
+    service: 'slot',
+    auth: 'bearer',
+    limiter: 'general',
+  },
+  {
+    method: 'post',
+    path: '/api/v1/outlets/:id/slots/generate',
+    service: 'slot',
+    auth: 'bearer',
+    limiter: 'general',
+  },
+  {
+    method: 'patch',
+    path: '/api/v1/slots/:id',
+    service: 'slot',
     auth: 'bearer',
     limiter: 'general',
   },

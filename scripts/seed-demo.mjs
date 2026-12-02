@@ -43,6 +43,12 @@ const seeds = [
       MONGODB_URI: mongoUri(env.MONGO_CATALOG_USER, env.MONGO_CATALOG_PASSWORD, 'canteenq_catalog'),
     },
   },
+  {
+    pkg: '@canteenq/slot-service',
+    env: {
+      MONGODB_URI: mongoUri(env.MONGO_SLOT_USER, env.MONGO_SLOT_PASSWORD, 'canteenq_slots'),
+    },
+  },
 ];
 
 for (const seed of seeds) {

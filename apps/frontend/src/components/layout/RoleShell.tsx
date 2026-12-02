@@ -1,5 +1,7 @@
 import {
   BookOpen,
+  CalendarClock,
+  Clock,
   LayoutDashboard,
   LogOut,
   Package,
@@ -22,6 +24,8 @@ const ICONS: Record<string, LucideIcon> = {
   Overview: LayoutDashboard,
   Menu: BookOpen,
   Stock: Package,
+  Pickup: Clock,
+  Slots: CalendarClock,
 };
 
 const roleLabel: Record<Role, string> = {

@@ -25,6 +25,8 @@ export const SERVICE_SCOPES = {
   authUserStatus: 'auth:user-status',
   /** Read-only lookup of an outlet or a stock reservation (planning.md section 7 internal routes). */
   catalogRead: 'catalog:read',
+  /** Read-only lookup of a slot or a slot reservation (planning.md section 7 internal routes). */
+  slotRead: 'slot:read',
 } as const;
 export type ServiceScope = (typeof SERVICE_SCOPES)[keyof typeof SERVICE_SCOPES];
 
