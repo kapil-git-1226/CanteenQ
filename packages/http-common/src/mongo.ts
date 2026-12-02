@@ -1,6 +1,6 @@
 import type { Logger } from '@canteenq/logger';
 import { maskUri } from '@canteenq/logger';
-import mongoose from 'mongoose';
+import mongoose, { type ClientSession } from 'mongoose';
 import type { ReadinessCheck } from './health.js';
 import { retryWithBackoff } from './retry.js';
 
@@ -39,4 +39,23 @@ export const mongoReadinessCheck: ReadinessCheck = {
 
 export async function disconnectMongo(): Promise<void> {
   await mongoose.disconnect();
+}
+
+/**
+ * Run `fn` inside a MongoDB transaction and return its result. `session.withTransaction` retries
+ * the whole callback on a transient transaction error and otherwise aborts on any throw, so `fn`
+ * must perform no non-database side effects (planning.md section 4: "no external I/O inside
+ * transaction callback").
+ */
+export async function runInTransaction<T>(fn: (session: ClientSession) => Promise<T>): Promise<T> {
+  const session = await mongoose.startSession();
+  try {
+    let result!: T;
+    await session.withTransaction(async () => {
+      result = await fn(session);
+    });
+    return result;
+  } finally {
+    await session.endSession();
+  }
 }

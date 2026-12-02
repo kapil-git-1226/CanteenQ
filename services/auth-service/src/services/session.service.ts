@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { AppError } from '@canteenq/http-common';
-import mongoose, { type ClientSession, type Types } from 'mongoose';
+import { AppError, runInTransaction as inTransaction } from '@canteenq/http-common';
+import type { ClientSession, Types } from 'mongoose';
 import type { AuthConfig } from '../config/context.js';
 import {
   classifyRefreshMiss,
@@ -24,19 +24,6 @@ export interface IssuedRefresh {
 
 export interface RotationResult extends IssuedRefresh {
   user: UserRecord;
-}
-
-export async function inTransaction<T>(fn: (session: ClientSession) => Promise<T>): Promise<T> {
-  const session = await mongoose.startSession();
-  try {
-    let result!: T;
-    await session.withTransaction(async () => {
-      result = await fn(session);
-    });
-    return result;
-  } finally {
-    await session.endSession();
-  }
 }
 
 export class SessionService {

@@ -23,6 +23,13 @@ export const QUEUES = {
 /** Bounded retry delays: 1s, 5s, 30s, 2min, 10min. */
 export const RETRY_DELAYS_MS = [1_000, 5_000, 30_000, 120_000, 600_000] as const;
 
+/** Command routing keys on the direct commands exchange, bound to the owning service's queue. */
+export const COMMAND_ROUTING_KEYS = {
+  inventoryReserve: 'inventory.reserve',
+  inventoryConfirm: 'inventory.confirm',
+  inventoryRelease: 'inventory.release',
+} as const;
+
 /** Queues each service declares at startup. Gateway has none. Domain bindings arrive per phase. */
 export const SERVICE_QUEUES: Readonly<Record<string, readonly string[]>> = {
   auth: [QUEUES.authEvents],
@@ -45,7 +52,10 @@ export const envelopeBaseShape = {
   occurredAt: isoInstant,
   producer: z.string().min(1),
   correlationId: z.string().min(1),
-  causationId: z.string().min(1).optional(),
+  // `nullish` (not just `optional`): MongoDB's driver round-trips a JS `undefined` field value as
+  // BSON `null` when a message passes through the outbox collection, so a consumer re-parsing a
+  // persisted-then-relayed message must accept `null` here too, not only a missing key.
+  causationId: z.string().min(1).nullish(),
   aggregateId: z.string().min(1),
   aggregateVersion: z.number().int().nonnegative(),
 } as const;
@@ -59,10 +69,165 @@ export const smokeEventSchema = z.object({
 });
 
 /**
+ * Reasons a catalog command was rejected as a business decision (not a message-processing
+ * failure): the command is still acked, a reply event carries the reason (planning.md section 6).
+ */
+export const CATALOG_REASON_CODES = [
+  'OUTLET_NOT_FOUND',
+  'OUTLET_INACTIVE',
+  'ITEM_NOT_FOUND',
+  'ITEM_UNAVAILABLE',
+  'INSUFFICIENT_STOCK',
+  'ALREADY_RELEASED',
+  'RESERVATION_EXPIRED',
+  'RESERVATION_NOT_FOUND',
+  'DUPLICATE_PAYLOAD_MISMATCH',
+] as const;
+export const catalogReasonCodeSchema = z.enum(CATALOG_REASON_CODES);
+export type CatalogReasonCode = z.infer<typeof catalogReasonCodeSchema>;
+
+/** One line item of a reserve command. Cart bounds mirror planning.md section 4. */
+export const cartItemSchema = z.object({
+  menuItemId: z.string().min(1).max(64),
+  qty: z.number().int().min(1).max(10),
+});
+export type CartItem = z.infer<typeof cartItemSchema>;
+
+const inventoryItemSnapshotSchema = z.object({
+  menuItemId: z.string(),
+  name: z.string(),
+  pricePaise: z.number().int().nonnegative(),
+  qty: z.number().int().positive(),
+});
+
+/** Order -> catalog: reserve every item of a cart atomically (planning.md section 5). */
+export const inventoryReserveCommandSchema = z.object({
+  ...envelopeBaseShape,
+  kind: z.literal('command'),
+  type: z.literal('inventory.reserve'),
+  payload: z.object({
+    orderId: z.string().min(1),
+    outletId: z.string().min(1),
+    serviceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    items: z.array(cartItemSchema).min(1).max(20),
+    expiresAt: isoInstant,
+    requestHash: z.string().optional(),
+    operationId: z.string().optional(),
+  }),
+});
+
+export const inventoryConfirmCommandSchema = z.object({
+  ...envelopeBaseShape,
+  kind: z.literal('command'),
+  type: z.literal('inventory.confirm'),
+  payload: z.object({ orderId: z.string().min(1), operationId: z.string().optional() }),
+});
+
+export const inventoryReleaseCommandSchema = z.object({
+  ...envelopeBaseShape,
+  kind: z.literal('command'),
+  type: z.literal('inventory.release'),
+  payload: z.object({ orderId: z.string().min(1), operationId: z.string().optional() }),
+});
+
+export const inventoryReservedEventSchema = z.object({
+  ...envelopeBaseShape,
+  kind: z.literal('event'),
+  type: z.literal('inventory.reserved'),
+  payload: z.object({
+    orderId: z.string(),
+    reservationId: z.string(),
+    outletId: z.string(),
+    serviceDate: z.string(),
+    items: z.array(inventoryItemSnapshotSchema),
+    totalPaise: z.number().int().nonnegative(),
+    state: z.literal('HELD'),
+    expiresAt: isoInstant,
+  }),
+});
+
+export const inventoryConfirmedEventSchema = z.object({
+  ...envelopeBaseShape,
+  kind: z.literal('event'),
+  type: z.literal('inventory.confirmed'),
+  payload: z.object({
+    orderId: z.string(),
+    reservationId: z.string(),
+    state: z.literal('CONFIRMED'),
+  }),
+});
+
+export const inventoryReleasedEventSchema = z.object({
+  ...envelopeBaseShape,
+  kind: z.literal('event'),
+  type: z.literal('inventory.released'),
+  payload: z.object({
+    orderId: z.string(),
+    reservationId: z.string().nullish(),
+    state: z.literal('RELEASED'),
+  }),
+});
+
+export const inventoryReservationFailedEventSchema = z.object({
+  ...envelopeBaseShape,
+  kind: z.literal('event'),
+  type: z.literal('inventory.reservation_failed'),
+  payload: z.object({
+    orderId: z.string(),
+    outletId: z.string().nullish(),
+    reasonCode: catalogReasonCodeSchema,
+    message: z.string(),
+  }),
+});
+
+export const inventoryExpiredEventSchema = z.object({
+  ...envelopeBaseShape,
+  kind: z.literal('event'),
+  type: z.literal('inventory.expired'),
+  payload: z.object({ orderId: z.string(), reservationId: z.string() }),
+});
+
+/** Catalog outlet lifecycle, consumed by the slot service from Phase 3 onward. */
+export const outletUpdatedEventSchema = z.object({
+  ...envelopeBaseShape,
+  kind: z.literal('event'),
+  type: z.literal('outlet.updated'),
+  payload: z.object({
+    outletId: z.string(),
+    active: z.boolean(),
+    configVersion: z.number().int().nonnegative(),
+  }),
+});
+
+export const menuAvailabilityChangedEventSchema = z.object({
+  ...envelopeBaseShape,
+  kind: z.literal('event'),
+  type: z.literal('menu.availability_changed'),
+  payload: z.object({
+    outletId: z.string(),
+    menuItemId: z.string(),
+    isAvailable: z.boolean(),
+    version: z.number().int().nonnegative(),
+  }),
+});
+
+/**
  * Discriminated union over `type`. Each phase adds members; additive optional fields stay in v1,
  * breaking changes get a new `version` with parallel consumers.
  */
-export const messageSchema = z.discriminatedUnion('type', [smokeEventSchema]);
+export const messageSchema = z.discriminatedUnion('type', [
+  smokeEventSchema,
+  inventoryReserveCommandSchema,
+  inventoryConfirmCommandSchema,
+  inventoryReleaseCommandSchema,
+  inventoryReservedEventSchema,
+  inventoryConfirmedEventSchema,
+  inventoryReleasedEventSchema,
+  inventoryReservationFailedEventSchema,
+  inventoryExpiredEventSchema,
+  outletUpdatedEventSchema,
+  menuAvailabilityChangedEventSchema,
+]);
 
 export type Message = z.infer<typeof messageSchema>;
 export type MessageType = Message['type'];

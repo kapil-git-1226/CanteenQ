@@ -23,6 +23,8 @@ export const SERVICE_TOKEN_DEFAULTS = {
 /** Allowlisted scopes for internal service-to-service calls. */
 export const SERVICE_SCOPES = {
   authUserStatus: 'auth:user-status',
+  /** Read-only lookup of an outlet or a stock reservation (planning.md section 7 internal routes). */
+  catalogRead: 'catalog:read',
 } as const;
 export type ServiceScope = (typeof SERVICE_SCOPES)[keyof typeof SERVICE_SCOPES];
 

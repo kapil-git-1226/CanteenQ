@@ -4,6 +4,14 @@ import { z } from 'zod';
 const envSchema = baseEnvSchema.extend({
   MONGODB_URI: z.string().startsWith('mongodb'),
   RABBITMQ_URL: z.string().startsWith('amqp'),
+  JWT_PUBLIC_KEY_PATH: z.string().min(1),
+  JWT_ISSUER: z.string().min(1).default('canteenq-auth'),
+  JWT_AUDIENCE: z.string().min(1).default('canteenq-api'),
+  /** Directory of `<service-name>.pem` public keys for allowlisted internal callers. */
+  SERVICE_PUBLIC_KEYS_DIR: z.string().min(1),
+  RESERVATION_EXPIRY_INTERVAL_MS: z.coerce.number().int().min(500).max(60_000).default(2_000),
+  RESERVATION_EXPIRY_BATCH_SIZE: z.coerce.number().int().min(1).max(500).default(50),
+  OUTBOX_RELAY_INTERVAL_MS: z.coerce.number().int().min(100).max(60_000).default(500),
 });
 
 export type Env = z.infer<typeof envSchema>;

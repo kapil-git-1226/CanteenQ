@@ -5,7 +5,7 @@
 export type RouteMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
 export type RouteAuth = 'none' | 'bearer';
 export type RouteLimiter = 'auth' | 'general';
-export type ServiceKey = 'auth';
+export type ServiceKey = 'auth' | 'catalog';
 
 export interface GatewayRoute {
   method: RouteMethod;
@@ -39,6 +39,72 @@ export const ROUTES: readonly GatewayRoute[] = [
     method: 'patch',
     path: '/api/v1/admin/users/:id/block',
     service: 'auth',
+    auth: 'bearer',
+    limiter: 'general',
+  },
+
+  // Catalog: outlets, menu and inventory (Phase 2).
+  {
+    method: 'get',
+    path: '/api/v1/outlets',
+    service: 'catalog',
+    auth: 'bearer',
+    limiter: 'general',
+  },
+  {
+    method: 'get',
+    path: '/api/v1/outlets/:id',
+    service: 'catalog',
+    auth: 'bearer',
+    limiter: 'general',
+  },
+  {
+    method: 'post',
+    path: '/api/v1/outlets',
+    service: 'catalog',
+    auth: 'bearer',
+    limiter: 'general',
+  },
+  {
+    method: 'patch',
+    path: '/api/v1/outlets/:id',
+    service: 'catalog',
+    auth: 'bearer',
+    limiter: 'general',
+  },
+  {
+    method: 'get',
+    path: '/api/v1/outlets/:id/menu',
+    service: 'catalog',
+    auth: 'bearer',
+    limiter: 'general',
+  },
+  { method: 'post', path: '/api/v1/menu', service: 'catalog', auth: 'bearer', limiter: 'general' },
+  {
+    method: 'patch',
+    path: '/api/v1/menu/:id',
+    service: 'catalog',
+    auth: 'bearer',
+    limiter: 'general',
+  },
+  {
+    method: 'delete',
+    path: '/api/v1/menu/:id',
+    service: 'catalog',
+    auth: 'bearer',
+    limiter: 'general',
+  },
+  {
+    method: 'patch',
+    path: '/api/v1/menu/:id/availability',
+    service: 'catalog',
+    auth: 'bearer',
+    limiter: 'general',
+  },
+  {
+    method: 'patch',
+    path: '/api/v1/menu/:id/stock',
+    service: 'catalog',
     auth: 'bearer',
     limiter: 'general',
   },

@@ -186,6 +186,10 @@ services:
       PORT: 4002
       MONGODB_URI: mongodb://${MONGO_CATALOG_USER}:${MONGO_CATALOG_PASSWORD}@mongodb:27017/canteenq_catalog?replicaSet=rs0&authSource=canteenq_catalog
       RABBITMQ_URL: amqp://${RABBITMQ_CATALOG_USER}:${RABBITMQ_CATALOG_PASSWORD}@rabbitmq:5672/${RABBITMQ_VHOST}
+      JWT_PUBLIC_KEY_PATH: /run/keys/public/access-public.pem
+      SERVICE_PUBLIC_KEYS_DIR: /run/keys/public
+    volumes:
+      - ./.secrets/keys/public:/run/keys/public:ro
     healthcheck:
       test:
         [

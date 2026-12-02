@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { importPKCS8, importSPKI } from 'jose';
 
 export type PublicKey = Awaited<ReturnType<typeof importSPKI>>;
@@ -20,4 +21,22 @@ export async function loadPublicKeyFile(path: string): Promise<PublicKey> {
 
 export async function loadPrivateKeyFile(path: string): Promise<PrivateKey> {
   return importPrivateKey(readFileSync(path, 'utf8'));
+}
+
+/**
+ * Load every `<caller-name>.pem` public key in a directory, keyed by caller name. Used to build
+ * the allowlist for `requireServiceAuth`. `skipPrefix` excludes this service's own access-token
+ * key file (named `access-public.pem` by convention), which is never a valid caller identity.
+ */
+export async function loadCallerPublicKeys(
+  dir: string,
+  skipPrefix = 'access',
+): Promise<Map<string, PublicKey>> {
+  const keys = new Map<string, PublicKey>();
+  for (const file of readdirSync(dir)) {
+    if (!file.endsWith('.pem') || file.startsWith(skipPrefix)) continue;
+    const pem = readFileSync(join(dir, file), 'utf8');
+    keys.set(basename(file, '.pem'), await importPublicKey(pem));
+  }
+  return keys;
 }

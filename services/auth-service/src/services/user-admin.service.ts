@@ -1,10 +1,9 @@
 import type { CreateStaffRequest, ListUsersQuery, UserDto } from '@canteenq/contracts';
-import { AppError } from '@canteenq/http-common';
+import { AppError, runInTransaction } from '@canteenq/http-common';
 import { toUserDto } from '../domain/user-dto.js';
 import type { SessionRepository } from '../repositories/session.repository.js';
 import { DuplicateEmailError, type UserRepository } from '../repositories/user.repository.js';
 import type { PasswordService } from './password.service.js';
-import { inTransaction } from './session.service.js';
 
 export class UserAdminService {
   constructor(
@@ -54,7 +53,7 @@ export class UserAdminService {
     if (target.role === 'admin') {
       throw new AppError('FORBIDDEN', 'Admins cannot be blocked', { reason: 'CANNOT_BLOCK_ADMIN' });
     }
-    const updated = await inTransaction(async (session) => {
+    const updated = await runInTransaction(async (session) => {
       const user = await this.users.setBlocked(targetId, blocked, session);
       if (blocked) await this.sessions.revokeAllForUser(target._id, this.clock(), session);
       return user;

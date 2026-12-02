@@ -1,7 +1,5 @@
-import { readFileSync, readdirSync } from 'node:fs';
-import { basename, join } from 'node:path';
 import {
-  importPublicKey,
+  loadCallerPublicKeys,
   loadPrivateKeyFile,
   loadPublicKeyFile,
   type PrivateKey,
@@ -52,15 +50,9 @@ export function buildAuthConfig(env: Env, serviceName: string): AuthConfig {
 
 /** Load the access-token keypair and the allowlisted callers' public keys from disk. */
 export async function loadAuthKeys(env: Env): Promise<AuthKeys> {
-  const callerKeys = new Map<string, PublicKey>();
-  for (const file of readdirSync(env.SERVICE_PUBLIC_KEYS_DIR)) {
-    if (!file.endsWith('.pem') || file.startsWith('access')) continue;
-    const pem = readFileSync(join(env.SERVICE_PUBLIC_KEYS_DIR, file), 'utf8');
-    callerKeys.set(basename(file, '.pem'), await importPublicKey(pem));
-  }
   return {
     accessPrivate: await loadPrivateKeyFile(env.JWT_PRIVATE_KEY_PATH),
     accessPublic: await loadPublicKeyFile(env.JWT_PUBLIC_KEY_PATH),
-    callerKeys,
+    callerKeys: await loadCallerPublicKeys(env.SERVICE_PUBLIC_KEYS_DIR),
   };
 }
