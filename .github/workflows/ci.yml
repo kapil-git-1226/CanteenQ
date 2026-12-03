@@ -72,6 +72,9 @@ jobs:
       # The seed script and stack tests import the shared packages from their built output.
       - run: npm run build:packages
       - name: Build and start the core profile
+        # The e2e suites log in many test users within one minute, above the production default.
+        env:
+          RATE_LIMIT_AUTH_LIMIT: '300'
         run: docker compose up -d --build --wait
       - name: Gateway health
         run: |
@@ -84,7 +87,7 @@ jobs:
         run: npm run test:e2e
       - name: Diagnostics on failure
         if: failure()
-        run: bash scripts/ci-diagnostics.sh rabbitmq mongodb mongo-init auth-service api-gateway catalog-service slot-service order-service
+        run: bash scripts/ci-diagnostics.sh rabbitmq mongodb mongo-init auth-service api-gateway catalog-service slot-service order-service notification-service
       - name: Tear down
         if: always()
         run: docker compose down -v
