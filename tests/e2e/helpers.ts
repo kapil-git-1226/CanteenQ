@@ -147,8 +147,10 @@ export async function createFixture(admin: string, label: string): Promise<Fixtu
   tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
   const serviceDate = tomorrow.toISOString().slice(0, 10);
   const slots = await call('GET', `/outlets/${outletId}/slots?date=${serviceDate}`, admin);
-  const slotIds = (slots.body.data as { id: string; bookable: boolean }[])
-    .filter((s) => s.bookable)
+  // The outlet is open all day, so tomorrow's first window starts at midnight (IST). Skip windows
+  // that close for booking within 15 minutes, or the suite fails when it runs just before midnight.
+  const slotIds = (slots.body.data as { id: string; bookable: boolean; bookingClosesAt: string }[])
+    .filter((s) => s.bookable && new Date(s.bookingClosesAt).getTime() - Date.now() > 15 * 60_000)
     .map((s) => s.id);
   if (slotIds.length < 3) throw new Error('expected generated windows for tomorrow');
   return { outletId, slotIds, serviceDate, itemId, limitedItemId };
