@@ -10,6 +10,8 @@ const envSchema = baseEnvSchema.extend({
   /** This service's own key, used to sign internal calls to the slot service. */
   SERVICE_PRIVATE_KEY_PATH: z.string().min(1),
   SLOT_URL: z.url(),
+  /** Directory of `<service-name>.pem` public keys of services allowed to call `/internal/*`. */
+  SERVICE_PUBLIC_KEYS_DIR: z.string().min(1).optional(),
   /** Secret from which each order's pickup code is derived. Never logged, never in events. */
   PICKUP_CODE_SECRET: z.string().min(32),
   OUTBOX_RELAY_INTERVAL_MS: z.coerce.number().int().min(100).max(60_000).default(500),

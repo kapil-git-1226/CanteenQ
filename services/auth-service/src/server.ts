@@ -1,4 +1,4 @@
-import { SERVICE_QUEUES } from '@canteenq/contracts';
+import { EXCHANGES, QUEUES, SERVICE_QUEUES } from '@canteenq/contracts';
 import {
   Lifecycle,
   installSignalHandlers,
@@ -12,23 +12,39 @@ import { disconnectMongo, initDb } from './config/db.js';
 import { loadEnv } from './config/env.js';
 import { SERVICE_NAME, buildLogger } from './config/logger.js';
 import { ensureIndexes } from './db/indexes.js';
+import {
+  AUTH_ORDER_EVENT_KEYS,
+  startOrderEventsConsumer,
+} from './events/consumers/order-events.consumer.js';
 
 const env = loadEnv();
 const logger = buildLogger(env);
 const lifecycle = new Lifecycle();
 
 const broker = new BrokerConnection({ url: env.RABBITMQ_URL, logger });
+let consumer: Awaited<ReturnType<typeof startOrderEventsConsumer>> | undefined;
 // Re-runs after every reconnect: topology declaration is idempotent.
 broker.onReady(async (conn) => {
   const ch = await conn.createChannel();
   try {
     await declareTopology(
       ch,
-      (SERVICE_QUEUES['auth'] ?? []).map((name) => ({ name })),
+      (SERVICE_QUEUES['auth'] ?? []).map((name) => ({
+        name,
+        bindings:
+          name === QUEUES.authEvents
+            ? AUTH_ORDER_EVENT_KEYS.map((routingKey) => ({
+                exchange: EXCHANGES.events,
+                routingKey,
+              }))
+            : [],
+      })),
     );
   } finally {
     await ch.close();
   }
+  await consumer?.stop();
+  consumer = await startOrderEventsConsumer(conn, { logger });
 });
 
 const checks: ReadinessCheck[] = [
@@ -56,7 +72,10 @@ async function connectDependencies(): Promise<void> {
   lifecycle.onShutdown('mongodb', disconnectMongo);
   await ensureIndexes();
   await broker.start();
-  lifecycle.onShutdown('rabbitmq', () => broker.close());
+  lifecycle.onShutdown('rabbitmq', async () => {
+    await consumer?.stop();
+    await broker.close();
+  });
 }
 
 connectDependencies().catch((err: unknown) => {

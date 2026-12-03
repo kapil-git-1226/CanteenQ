@@ -34,6 +34,8 @@ export function buildApp(deps: AppDeps): Express {
     lifecycle: deps.lifecycle,
     ...(deps.metrics ? { metrics: deps.metrics } : {}),
   });
-  app.use(createOrderModule(deps.ctx, deps.services).publicRouter);
+  const { publicRouter, internalRouter } = createOrderModule(deps.ctx, deps.services);
+  app.use(publicRouter);
+  app.use(internalRouter);
   return finalizeApp(app);
 }

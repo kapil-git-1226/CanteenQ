@@ -11,6 +11,7 @@ import {
 } from '@canteenq/http-common';
 import type { Logger } from '@canteenq/logger';
 import { Router, type Express, type RequestHandler } from 'express';
+import { createProxyMiddleware } from 'http-proxy-middleware';
 import { SERVICE_NAME } from './config/logger.js';
 import { createLimiter, type LimiterConfig } from './middleware/rate-limit.js';
 import { sanitizeHeaders } from './middleware/sanitize-headers.js';
@@ -112,6 +113,22 @@ export function buildApp(deps: GatewayDeps): Express {
     api[route.method](route.path, ...chain);
   }
   app.use(api);
+
+  // Realtime: the Socket.io handshake carries the access token and the notification service
+  // verifies it, so the gateway only rate-limits and passes the connection through. The upgrade
+  // handler is exposed for `server.ts` to attach to the HTTP server.
+  const notification = deps.targets.notification;
+  if (notification) {
+    const wsProxy = createProxyMiddleware({
+      target: notification,
+      ws: true,
+      changeOrigin: false,
+      pathFilter: '/socket.io',
+    });
+    app.use('/socket.io', limiters.general);
+    app.use(wsProxy);
+    app.set('wsUpgrade', wsProxy.upgrade);
+  }
 
   return finalizeApp(app);
 }

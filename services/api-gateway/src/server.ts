@@ -36,6 +36,7 @@ const app = buildApp({
     catalog: env.CATALOG_URL,
     slot: env.SLOT_URL,
     order: env.ORDER_URL,
+    notification: env.NOTIFICATION_URL,
   },
   verifyAccessToken: createAccessTokenVerifier({
     publicKey,
@@ -68,4 +69,11 @@ const app = buildApp({
 });
 
 const server = app.listen(env.PORT, () => logger.info({ port: env.PORT }, 'api-gateway listening'));
+// WebSocket upgrades for `/socket.io` go to the notification service; anything else is refused.
+server.on('upgrade', (req, socket, head) => {
+  const upgrade = app.get('wsUpgrade') as
+    ((r: typeof req, s: typeof socket, h: typeof head) => void) | undefined;
+  if (upgrade && req.url?.startsWith('/socket.io')) upgrade(req, socket, head);
+  else socket.destroy();
+});
 installSignalHandlers(lifecycle, logger, server);

@@ -5,7 +5,7 @@
 export type RouteMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
 export type RouteAuth = 'none' | 'bearer';
 export type RouteLimiter = 'auth' | 'general' | 'checkout' | 'pickup';
-export type ServiceKey = 'auth' | 'catalog' | 'slot' | 'order';
+export type ServiceKey = 'auth' | 'catalog' | 'slot' | 'order' | 'notification';
 
 export interface GatewayRoute {
   method: RouteMethod;

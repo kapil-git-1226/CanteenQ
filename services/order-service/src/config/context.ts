@@ -1,4 +1,9 @@
-import { loadPrivateKeyFile, loadPublicKeyFile, type PublicKey } from '@canteenq/http-common';
+import {
+  loadCallerPublicKeys,
+  loadPrivateKeyFile,
+  loadPublicKeyFile,
+  type PublicKey,
+} from '@canteenq/http-common';
 import { SlotClient, type SlotSource } from '../services/slot-client.js';
 import type { Env } from './env.js';
 import { SERVICE_NAME } from './logger.js';
@@ -26,6 +31,8 @@ export interface OrderConfig {
 export interface OrderKeys {
   /** Access-token public key (signed by auth-service), used to verify bearer tokens. */
   accessPublic: PublicKey;
+  /** Public keys of services allowed to call `/internal/*`, keyed by service name. */
+  callerKeys?: ReadonlyMap<string, PublicKey>;
 }
 
 export interface OrderContext {
@@ -60,7 +67,12 @@ export function buildOrderConfig(env: Env, serviceName: string = SERVICE_NAME): 
 export async function loadOrderContext(env: Env): Promise<OrderContext> {
   return {
     config: buildOrderConfig(env),
-    keys: { accessPublic: await loadPublicKeyFile(env.JWT_PUBLIC_KEY_PATH) },
+    keys: {
+      accessPublic: await loadPublicKeyFile(env.JWT_PUBLIC_KEY_PATH),
+      callerKeys: env.SERVICE_PUBLIC_KEYS_DIR
+        ? await loadCallerPublicKeys(env.SERVICE_PUBLIC_KEYS_DIR)
+        : new Map(),
+    },
     slots: new SlotClient({
       slotUrl: env.SLOT_URL,
       privateKey: await loadPrivateKeyFile(env.SERVICE_PRIVATE_KEY_PATH),

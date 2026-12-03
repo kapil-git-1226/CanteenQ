@@ -249,6 +249,7 @@ services:
       JWT_PUBLIC_KEY_PATH: /run/keys/public/access-public.pem
       SERVICE_PRIVATE_KEY_PATH: /run/secrets/service-private.pem
       SLOT_URL: http://slot-service:4003
+      SERVICE_PUBLIC_KEYS_DIR: /run/keys/public
       PICKUP_CODE_SECRET: ${PICKUP_CODE_SECRET:?run npm run env:init to generate PICKUP_CODE_SECRET}
     volumes:
       # Public keys to verify tokens, plus this service's own key for calling the slot service.
@@ -305,6 +306,13 @@ services:
       <<: *common-env
       PORT: 4006
       RABBITMQ_URL: amqp://${RABBITMQ_NOTIFICATION_USER}:${RABBITMQ_NOTIFICATION_PASSWORD}@rabbitmq:5672/${RABBITMQ_VHOST}
+      CLIENT_ORIGIN: ${CLIENT_ORIGIN:-http://localhost:5173}
+      JWT_PUBLIC_KEY_PATH: /run/keys/public/access-public.pem
+      SERVICE_PRIVATE_KEY_PATH: /run/secrets/service-private.pem
+      ORDER_URL: http://order-service:4004
+    volumes:
+      - ./.secrets/keys/public:/run/keys/public:ro
+      - ./.secrets/keys/private/notification-service.pem:/run/secrets/service-private.pem:ro
     healthcheck:
       test:
         [

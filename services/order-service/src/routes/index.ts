@@ -1,11 +1,18 @@
-import { authenticate, createAccessTokenVerifier, requireRole } from '@canteenq/http-common';
+import { SERVICE_SCOPES } from '@canteenq/contracts';
+import {
+  authenticate,
+  createAccessTokenVerifier,
+  requireRole,
+  requireServiceAuth,
+} from '@canteenq/http-common';
 import { Router } from 'express';
 import type { OrderContext } from '../config/context.js';
+import { InternalController } from '../controllers/internal.controller.js';
 import { KitchenController } from '../controllers/kitchen.controller.js';
 import { OrderController } from '../controllers/order.controller.js';
 import { createOrderServices, type OrderServices } from '../services/container.js';
 
-/** Public routes behind the gateway. There are no internal routes in this phase. */
+/** Public routes behind the gateway, plus `/internal/*` behind service tokens. */
 export function createOrderModule(
   ctx: OrderContext,
   services: OrderServices = createOrderServices(ctx),
@@ -21,6 +28,7 @@ export function createOrderModule(
   const student = [bearer, requireRole('student')];
 
   const kitchen = new KitchenController(services, config.pickupCodeSecret);
+  const internal = new InternalController(services);
   const staffOnly = [bearer, requireRole('staff', 'admin')];
 
   const publicRouter = Router();
@@ -44,5 +52,12 @@ export function createOrderModule(
   publicRouter.get('/api/v1/orders/:id', bearer, controller.get);
   publicRouter.post('/api/v1/orders/:id/cancel', ...student, controller.cancel);
 
-  return { publicRouter, services };
+  const internalRouter = Router();
+  const internalAuth = requireServiceAuth(SERVICE_SCOPES.orderAccess, {
+    callerKeys: keys.callerKeys ?? new Map(),
+    audience: config.serviceName,
+  });
+  internalRouter.get('/internal/orders/:id/access', internalAuth, internal.access);
+
+  return { publicRouter, internalRouter, services };
 }
