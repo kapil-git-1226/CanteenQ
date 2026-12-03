@@ -21,6 +21,18 @@ function installMatchMedia(matches: (q: string) => boolean = () => false) {
 }
 installMatchMedia();
 
+// No test opens a real Socket.io connection. Tests that exercise the realtime behaviour replace
+// this with their own fake (see realtime.test.tsx).
+vi.mock('socket.io-client', () => {
+  const socket = {
+    connected: false,
+    on: () => socket,
+    emit: () => socket,
+    close: () => undefined,
+  };
+  return { io: () => socket };
+});
+
 afterEach(() => {
   cleanup();
   localStorage.clear();

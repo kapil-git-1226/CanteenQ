@@ -1,7 +1,7 @@
 name: canteenq
 
 # Core profile (default, no --profile flag): mongodb, mongo-init, rabbitmq, gateway, auth, catalog,
-# slot, order, frontend. Optional profiles: realtime (notification), payments (payment),
+# slot, order, notification, frontend. Optional profiles: payments (payment),
 # analytics (analytics). Observability profile arrives in Phase 9.
 #
 # Only the frontend (5173) and gateway (4000) are published to all interfaces. MongoDB (27017),
@@ -115,7 +115,8 @@ services:
       # Set these when enabling the matching profile, e.g.
       #   PAYMENT_URL=http://payment-service:4005 docker compose --profile payments up -d
       PAYMENT_URL: ${PAYMENT_URL:-}
-      NOTIFICATION_URL: ${NOTIFICATION_URL:-}
+      # Realtime is part of the core stack from Phase 6: the gateway proxies /socket.io to it.
+      NOTIFICATION_URL: ${NOTIFICATION_URL:-http://notification-service:4006}
       ANALYTICS_URL: ${ANALYTICS_URL:-}
       JWT_PUBLIC_KEY_PATH: /run/keys/public/access-public.pem
       SERVICE_PRIVATE_KEY_PATH: /run/secrets/service-private.pem
@@ -295,7 +296,6 @@ services:
 
   notification-service:
     <<: *service
-    profiles: ['realtime']
     build:
       context: .
       dockerfile: services/notification-service/Dockerfile

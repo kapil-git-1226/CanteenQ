@@ -121,6 +121,7 @@ export const KITCHEN_VISIBLE_STATUSES = ['PLACED', 'ACCEPTED', 'PREPARING', 'REA
 
 export const staffOrderQuerySchema = z.strictObject({
   outletId: outletIdSchema,
+  serviceDate: serviceDateLike.optional(),
   slotId: z
     .string()
     .regex(/^[0-9a-f]{24}$/i)

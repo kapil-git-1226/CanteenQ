@@ -39,6 +39,10 @@ export interface Order {
   pickupCode: string | null;
   history: { status: OrderStatus; at: string; note: string | null }[];
   canCancel: boolean;
+  paymentRecorded: boolean;
+  checkInAt: string | null;
+  readyAt: string | null;
+  pickedUpAt: string | null;
   version: number;
   createdAt: string;
 }
@@ -57,6 +61,15 @@ const IN_FLIGHT: ReadonlySet<OrderStatus> = new Set([
 ]);
 
 export const isInFlight = (s: OrderStatus): boolean => IN_FLIGHT.has(s);
+
+/** Placed and moving through the kitchen: updates arrive over the socket, or by slow polling. */
+const KITCHEN_LIVE: ReadonlySet<OrderStatus> = new Set([
+  'PLACED',
+  'ACCEPTED',
+  'PREPARING',
+  'READY',
+]);
+export const isKitchenLive = (s: OrderStatus): boolean => KITCHEN_LIVE.has(s);
 
 export const STATUS_LABEL: Record<OrderStatus, string> = {
   PENDING_CHECKOUT: 'Confirming',

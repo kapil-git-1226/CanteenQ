@@ -38,6 +38,7 @@ export class KitchenController {
       q.outletId,
       q.status as never,
       q.slotId,
+      q.serviceDate,
     );
     res.json({ success: true, data: orders.map(this.dto) });
   };

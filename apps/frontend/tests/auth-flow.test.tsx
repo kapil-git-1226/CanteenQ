@@ -123,7 +123,12 @@ describe('role-specific navigation', () => {
       }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Bottom' })).not.toBeInTheDocument();
-    expect(screen.getByText('main-canteen')).toBeInTheDocument();
+    // The staff nav now includes the pickup screen, still no student links.
+    expect(
+      within(screen.getByRole('navigation', { name: 'Primary' })).getByRole('link', {
+        name: 'Pickup',
+      }),
+    ).toHaveAttribute('href', '/staff/pickup');
   });
 
   it('admins get a sidebar', async () => {

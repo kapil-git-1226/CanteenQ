@@ -2,6 +2,7 @@ import { Route } from 'react-router-dom';
 import { AppShell } from './components/layout/AppShell';
 import { AnimatedOutlet } from './components/layout/AnimatedOutlet';
 import { RoleShell } from './components/layout/RoleShell';
+import { RealtimeProvider } from './features/realtime/RealtimeProvider';
 import { ProtectedRoute, PublicOnlyRoute, RoleRedirect } from './features/auth/ProtectedRoute';
 import { AdminHomePage } from './pages/admin/AdminHomePage';
 import { MenuManagerPage } from './pages/admin/MenuManagerPage';
@@ -11,7 +12,9 @@ import { FoundationPage } from './pages/public/FoundationPage';
 import { LoginPage } from './pages/public/LoginPage';
 import { RegisterPage } from './pages/public/RegisterPage';
 import { StaffHomePage } from './pages/staff/StaffHomePage';
+import { PickupPage } from './pages/staff/PickupPage';
 import { StockPage } from './pages/staff/StockPage';
+import { TokenDisplayPage } from './pages/public/TokenDisplayPage';
 import { CheckoutPage } from './pages/student/CheckoutPage';
 import { MenuPage } from './pages/student/MenuPage';
 import { OrderDetailPage } from './pages/student/OrderDetailPage';
@@ -44,6 +47,8 @@ export const appRoutes = (
       />
     </Route>
 
+    <Route path="/display/:outletId" element={<TokenDisplayPage />} />
+
     <Route element={<AppShell />}>
       <Route path="/status" element={<FoundationPage />} />
       <Route path="/design" element={<DesignPage />} />
@@ -53,7 +58,9 @@ export const appRoutes = (
     <Route
       element={
         <ProtectedRoute roles={['student']}>
-          <RoleShell role="student" />
+          <RealtimeProvider>
+            <RoleShell role="student" />
+          </RealtimeProvider>
         </ProtectedRoute>
       }
     >
@@ -68,17 +75,22 @@ export const appRoutes = (
     <Route
       element={
         <ProtectedRoute roles={['staff']}>
-          <RoleShell role="staff" />
+          <RealtimeProvider>
+            <RoleShell role="staff" />
+          </RealtimeProvider>
         </ProtectedRoute>
       }
     >
       <Route path="/staff" element={<StaffHomePage />} />
+      <Route path="/staff/pickup" element={<PickupPage />} />
       <Route path="/staff/stock" element={<StockPage />} />
     </Route>
     <Route
       element={
         <ProtectedRoute roles={['admin']}>
-          <RoleShell role="admin" />
+          <RealtimeProvider>
+            <RoleShell role="admin" />
+          </RealtimeProvider>
         </ProtectedRoute>
       }
     >

@@ -1,3 +1,4 @@
+import { QRCodeSVG } from 'qrcode.react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Badge } from '../../components/ui/Badge';
@@ -8,6 +9,7 @@ import { cancelOrder } from '../../features/orders/api';
 import { useOrder } from '../../features/orders/hooks';
 import { STATUS_LABEL, failureMessage, type OrderStatus } from '../../features/orders/types';
 import { toApiError } from '../../lib/api';
+import { checkInOrder } from '../../features/staff/api';
 import { OrderStatusStepper, stepIndex } from '../../features/orders/OrderStatusStepper';
 import { STATUS_TONE } from './OrdersPage';
 
@@ -25,6 +27,19 @@ export function OrderDetailPage() {
   const [confirming, setConfirming] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
+
+  const [arriving, setArriving] = useState(false);
+  /** Optional: lets the kitchen see you arrived. Recorded, never inferred. */
+  async function arrive() {
+    setArriving(true);
+    try {
+      setOrder(await checkInOrder(id));
+    } catch {
+      /* the next refresh shows the real state */
+    } finally {
+      setArriving(false);
+    }
+  }
 
   async function doCancel() {
     setCancelling(true);
@@ -88,7 +103,17 @@ export function OrderDetailPage() {
           )}
 
           {order.pickupCode && (
-            <div>
+            <div className="space-y-3">
+              {/* The QR holds only the opaque code: no name, no order details. */}
+              <div className="inline-block rounded-card bg-white p-3" data-testid="pickup-qr">
+                <QRCodeSVG
+                  value={order.pickupCode}
+                  size={176}
+                  level="M"
+                  title="Pickup QR code"
+                  role="img"
+                />
+              </div>
               <p className="text-sm text-ink-soft">Pickup code</p>
               <p className="font-mono text-xl tracking-widest" data-testid="pickup-code">
                 {order.pickupCode}
@@ -126,6 +151,20 @@ export function OrderDetailPage() {
               </li>
             ))}
           </ol>
+
+          {isTrackable(order.status) && order.status !== 'PENDING_CHECKOUT' && (
+            <div className="space-y-1">
+              {order.checkInAt ? (
+                <p className="text-sm text-olive" role="status">
+                  You told the kitchen you are here ({formatTime(order.checkInAt)}).
+                </p>
+              ) : (
+                <Button variant="secondary" loading={arriving} onClick={() => void arrive()}>
+                  I am here
+                </Button>
+              )}
+            </div>
+          )}
 
           {order.canCancel && (
             <Button variant="danger" onClick={() => setConfirming(true)}>

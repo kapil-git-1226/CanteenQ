@@ -58,11 +58,12 @@ export class KitchenService {
     outletId: string,
     statuses: OrderStatus[] | undefined,
     slotId: string | undefined,
+    serviceDate?: string,
   ): Promise<OrderRecord[]> {
     this.assertScope(actor, outletId);
     return this.orders.listForKitchen(
       outletId,
-      serviceDateOf(this.clock()),
+      serviceDate ?? serviceDateOf(this.clock()),
       statuses ?? ACTIVE,
       slotId,
     );

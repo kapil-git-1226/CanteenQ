@@ -1,14 +1,38 @@
 # CanteenQ
 
 Campus canteen preorder platform, built as a microservices monorepo. `planning.md` is the single
-source of truth. This repository is at **Phase 5 (messaging and recovery hardening)** on top of
-Phase 4 (orders and checkout saga), Phase 3
+source of truth. This repository is at **Phase 6 (realtime kitchen and pickup)** on top of
+Phase 5 (messaging and recovery hardening), Phase 4 (orders and checkout saga), Phase 3
 (slot service), Phase 2 (catalog and inventory), Phase 1 (gateway and auth) and the Phase 0
 skeleton. A student can fill a cart, pick a window and place a pay-at-counter order. The kitchen
 board, QR scan and online payment come in later phases.
 
 > Microservices add latency and operational weight, and a single campus does not need them. They are
 > a deliberate learning goal. See `docs/adr/`.
+
+## What Phase 6 adds
+
+- **Kitchen board** (staff, `/staff`): live columns Placed, Accepted, Preparing, Ready, grouped by
+  pickup window with what is left to cook per window, a visual and optional sound alert for a new
+  order, and a pulse for windows starting soon.
+- **Pickup** (staff, `/staff/pickup`): find an order by token number or by scanning the student's QR,
+  record the counter payment, hand over once. The lookup only previews.
+- **Student tracking:** the order page updates by itself (Socket.io, with slow polling as fallback),
+  shows the pickup QR, and has an optional "I am here" check-in.
+- **Public token screen** (`/display/<outletId>`): numbers being prepared and ready, no sign-in.
+- **No-show:** a ready order not collected 15 minutes after its window ends is marked `NO_SHOW`; the
+  student gets one warning (no blocking), and the prepared food is not returned to stock.
+- **Notification service:** now part of the core stack, behind the gateway at `/socket.io`.
+- Design record: `docs/adr/0011-kitchen-realtime-and-pickup.md`.
+
+Try it (stack running, seeded):
+
+```bash
+docker compose up -d --build            # includes notification-service now
+npm run seed:demo
+cd apps/frontend && npm run dev         # staff@canteenq.local: Kitchen and Pickup
+npm run test:e2e                        # kitchen flow with live updates through the gateway
+```
 
 ## What Phase 5 adds
 
@@ -231,7 +255,6 @@ Optional profiles (not part of core):
 
 ```bash
 PAYMENT_URL=http://payment-service:4005 docker compose --profile payments up -d --build
-NOTIFICATION_URL=http://notification-service:4006 docker compose --profile realtime up -d --build
 ANALYTICS_URL=http://analytics-service:4007 docker compose --profile analytics up -d --build
 ```
 
