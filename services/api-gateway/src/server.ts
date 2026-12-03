@@ -54,6 +54,14 @@ const app = buildApp({
       windowMs: env.RATE_LIMIT_GENERAL_WINDOW_SECONDS * 1000,
       limit: env.RATE_LIMIT_GENERAL_LIMIT,
     },
+    checkout: {
+      windowMs: env.RATE_LIMIT_CHECKOUT_WINDOW_SECONDS * 1000,
+      limit: env.RATE_LIMIT_CHECKOUT_LIMIT,
+    },
+    pickup: {
+      windowMs: env.RATE_LIMIT_PICKUP_WINDOW_SECONDS * 1000,
+      limit: env.RATE_LIMIT_PICKUP_LIMIT,
+    },
   },
   proxyTimeoutMs: env.PROXY_TIMEOUT_MS,
   trustProxy: env.TRUST_PROXY,

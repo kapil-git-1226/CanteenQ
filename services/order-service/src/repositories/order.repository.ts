@@ -23,6 +23,10 @@ export interface TransitionPatch {
   failureReason?: OrderFailureReason | null;
   tokenNumber?: number;
   pickupCodeHash?: string;
+  /** Extra fields set in the same atomic update (timestamps such as `readyAt`). */
+  set?: Record<string, unknown>;
+  /** Extra guard: only apply when the order is at this version (staff send `expectedVersion`). */
+  expectedVersion?: number;
 }
 
 export class OrderRepository {
@@ -100,8 +104,13 @@ export class OrderRepository {
     if (patch.failureReason !== undefined) set['failureReason'] = patch.failureReason;
     if (patch.tokenNumber !== undefined) set['tokenNumber'] = patch.tokenNumber;
     if (patch.pickupCodeHash !== undefined) set['pickupCodeHash'] = patch.pickupCodeHash;
+    Object.assign(set, patch.set);
     return OrderModel.findOneAndUpdate(
-      { _id: orderId, status: { $in: Array.isArray(from) ? from : [from] } },
+      {
+        _id: orderId,
+        status: { $in: Array.isArray(from) ? from : [from] },
+        ...(patch.expectedVersion === undefined ? {} : { version: patch.expectedVersion }),
+      },
       {
         $set: set,
         $push: { history: { status: patch.status, at: now, note: patch.note ?? null } },
@@ -110,6 +119,103 @@ export class OrderRepository {
       { returnDocument: 'after', session },
     )
       .lean<OrderRecord>()
+      .exec();
+  }
+
+  /** Orders the kitchen works on for one outlet and day, grouped by window then token. */
+  listForKitchen(
+    outletId: string,
+    serviceDate: string,
+    statuses: OrderStatus[],
+    slotId?: string,
+  ): Promise<OrderRecord[]> {
+    return OrderModel.find({
+      outletId,
+      serviceDate,
+      status: { $in: statuses },
+      ...(slotId ? { slotId } : {}),
+    })
+      .sort({ slotStartsAt: 1, tokenNumber: 1 })
+      .limit(500)
+      .lean<OrderRecord[]>()
+      .exec();
+  }
+
+  findByToken(outletId: string, serviceDate: string, token: number): Promise<OrderRecord | null> {
+    return OrderModel.findOne({ outletId, serviceDate, tokenNumber: token })
+      .lean<OrderRecord>()
+      .exec();
+  }
+
+  findByCodeHash(outletId: string, hash: string): Promise<OrderRecord | null> {
+    return OrderModel.findOne({ outletId, pickupCodeHash: hash }).lean<OrderRecord>().exec();
+  }
+
+  /** Token numbers only, for the public screen. */
+  async displayTokens(
+    outletId: string,
+    serviceDate: string,
+  ): Promise<{ preparing: number[]; ready: number[] }> {
+    const rows = await OrderModel.find({
+      outletId,
+      serviceDate,
+      status: { $in: ['PREPARING', 'READY'] },
+    })
+      .select({ tokenNumber: 1, status: 1 })
+      .sort({ tokenNumber: 1 })
+      .lean<{ tokenNumber: number | null; status: string }[]>()
+      .exec();
+    const pick = (s: string) =>
+      rows.filter((r) => r.status === s && r.tokenNumber !== null).map((r) => r.tokenNumber!);
+    return { preparing: pick('PREPARING'), ready: pick('READY') };
+  }
+
+  /** First check-in wins; later ones change nothing. Only while the order is still active. */
+  recordCheckIn(orderId: string, now: Date): Promise<OrderRecord | null> {
+    return OrderModel.findOneAndUpdate(
+      {
+        _id: orderId,
+        checkInAt: null,
+        status: { $in: ['PLACED', 'ACCEPTED', 'PREPARING', 'READY'] },
+      },
+      { $set: { checkInAt: now }, $inc: { version: 1 } },
+      { returnDocument: 'after' },
+    )
+      .lean<OrderRecord>()
+      .exec();
+  }
+
+  /** Record that the counter payment was taken. Applies once, at the version the staff saw. */
+  recordCounterPayment(
+    orderId: string,
+    expectedVersion: number,
+    by: string,
+    now: Date,
+  ): Promise<OrderRecord | null> {
+    return OrderModel.findOneAndUpdate(
+      {
+        _id: orderId,
+        version: expectedVersion,
+        paymentMethod: 'PAY_AT_COUNTER',
+        paymentStatus: 'PAY_AT_COUNTER',
+        status: { $in: ['PLACED', 'ACCEPTED', 'PREPARING', 'READY'] },
+      },
+      {
+        $set: { paymentStatus: 'PAID_AT_COUNTER', paymentRecordedAt: now, paymentRecordedBy: by },
+        $inc: { version: 1 },
+      },
+      { returnDocument: 'after' },
+    )
+      .lean<OrderRecord>()
+      .exec();
+  }
+
+  /** READY orders whose pickup window ended before `cutoff`. Indexed on (status, slotEndsAt). */
+  findNoShowCandidates(cutoff: Date, limit: number): Promise<OrderRecord[]> {
+    return OrderModel.find({ status: 'READY', slotEndsAt: { $lte: cutoff } })
+      .sort({ slotEndsAt: 1 })
+      .limit(limit)
+      .lean<OrderRecord[]>()
       .exec();
   }
 

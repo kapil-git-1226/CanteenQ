@@ -4,7 +4,7 @@
  */
 export type RouteMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
 export type RouteAuth = 'none' | 'bearer';
-export type RouteLimiter = 'auth' | 'general';
+export type RouteLimiter = 'auth' | 'general' | 'checkout' | 'pickup';
 export type ServiceKey = 'auth' | 'catalog' | 'slot' | 'order';
 
 export interface GatewayRoute {
@@ -149,7 +149,7 @@ export const ROUTES: readonly GatewayRoute[] = [
 
   // Orders: checkout, cancellation and reads (Phase 4). `mine` is listed before `:id` so it is
   // never read as an order id.
-  { method: 'post', path: '/api/v1/orders', service: 'order', auth: 'bearer', limiter: 'general' },
+  { method: 'post', path: '/api/v1/orders', service: 'order', auth: 'bearer', limiter: 'checkout' },
   {
     method: 'get',
     path: '/api/v1/orders/mine',
@@ -169,6 +169,58 @@ export const ROUTES: readonly GatewayRoute[] = [
     path: '/api/v1/orders/:id/cancel',
     service: 'order',
     auth: 'bearer',
+    limiter: 'general',
+  },
+
+  // Kitchen and pickup (Phase 6). Role and outlet scope are enforced by the order service.
+  {
+    method: 'patch',
+    path: '/api/v1/orders/:id/status',
+    service: 'order',
+    auth: 'bearer',
+    limiter: 'general',
+  },
+  {
+    method: 'post',
+    path: '/api/v1/orders/:id/check-in',
+    service: 'order',
+    auth: 'bearer',
+    limiter: 'general',
+  },
+  {
+    method: 'get',
+    path: '/api/v1/staff/orders',
+    service: 'order',
+    auth: 'bearer',
+    limiter: 'general',
+  },
+  {
+    method: 'post',
+    path: '/api/v1/staff/orders/verify-pickup',
+    service: 'order',
+    auth: 'bearer',
+    limiter: 'pickup',
+  },
+  {
+    method: 'post',
+    path: '/api/v1/staff/orders/:id/pickup',
+    service: 'order',
+    auth: 'bearer',
+    limiter: 'pickup',
+  },
+  {
+    method: 'post',
+    path: '/api/v1/staff/orders/:id/counter-payment',
+    service: 'order',
+    auth: 'bearer',
+    limiter: 'general',
+  },
+  // The public token screen: token numbers only, no sign-in.
+  {
+    method: 'get',
+    path: '/api/v1/display/outlets/:outletId/tokens',
+    service: 'order',
+    auth: 'none',
     limiter: 'general',
   },
 ];

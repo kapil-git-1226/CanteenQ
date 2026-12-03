@@ -36,6 +36,14 @@ export interface OrderRecord {
   history: OrderHistoryRecord[];
   idempotencyKey: string;
   requestHash: string;
+  /** When the student arrived (recorded, never inferred). Null means no check-in was recorded. */
+  checkInAt: Date | null;
+  readyAt: Date | null;
+  pickedUpAt: Date | null;
+  noShowAt: Date | null;
+  /** Set when staff record the counter payment; with who did it. */
+  paymentRecordedAt: Date | null;
+  paymentRecordedBy: string | null;
   version: number;
   createdAt: Date;
   updatedAt: Date;
@@ -79,6 +87,12 @@ const orderSchema = new Schema<OrderRecord>(
     history: { type: [historySchema], default: [] },
     idempotencyKey: { type: String, required: true },
     requestHash: { type: String, required: true },
+    checkInAt: { type: Date, default: null },
+    readyAt: { type: Date, default: null },
+    pickedUpAt: { type: Date, default: null },
+    noShowAt: { type: Date, default: null },
+    paymentRecordedAt: { type: Date, default: null },
+    paymentRecordedBy: { type: String, default: null },
     version: { type: Number, required: true, default: 1, min: 1 },
   },
   { timestamps: true, versionKey: false, autoIndex: false },
@@ -96,5 +110,8 @@ orderSchema.index(
 );
 orderSchema.index({ userId: 1, createdAt: -1 }, { name: 'user_created' });
 orderSchema.index({ outletId: 1, slotId: 1, status: 1 }, { name: 'outlet_slot_status' });
+orderSchema.index({ outletId: 1, pickupCodeHash: 1 }, { name: 'outlet_code_hash', sparse: true });
+// The no-show worker looks for READY orders whose window ended long enough ago.
+orderSchema.index({ status: 1, slotEndsAt: 1 }, { name: 'status_slot_end' });
 
 export const OrderModel = model<OrderRecord>('Order', orderSchema, 'orders');

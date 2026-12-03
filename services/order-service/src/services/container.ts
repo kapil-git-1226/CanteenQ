@@ -6,6 +6,7 @@ import { SagaRepository } from '../repositories/saga.repository.js';
 import { BacklogGuard } from './backlog-guard.js';
 import { CheckoutService } from './checkout.service.js';
 import { OrderEventsService } from './events.service.js';
+import { KitchenService } from './kitchen.service.js';
 import { SagaService } from './saga.service.js';
 
 /** Builds the service graph once so the routes, consumer and worker share one wiring. */
@@ -44,7 +45,8 @@ export function createOrderServices(ctx: OrderContext, clock: () => Date = () =>
     },
     clock,
   );
-  return { orders, sagas, counters, events, checkout, saga };
+  const kitchen = new KitchenService(orders, events, clock);
+  return { orders, sagas, counters, events, checkout, saga, kitchen };
 }
 
 export type OrderServices = ReturnType<typeof createOrderServices>;

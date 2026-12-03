@@ -31,6 +31,11 @@ const envSchema = baseEnvSchema.extend({
   RATE_LIMIT_AUTH_WINDOW_SECONDS: z.coerce.number().int().min(1).max(3600).default(60),
   RATE_LIMIT_GENERAL_LIMIT: z.coerce.number().int().min(1).max(1_000_000).default(300),
   RATE_LIMIT_GENERAL_WINDOW_SECONDS: z.coerce.number().int().min(1).max(3600).default(60),
+  /** Checkout and pickup verification have their own budgets, apart from general browsing. */
+  RATE_LIMIT_CHECKOUT_LIMIT: z.coerce.number().int().min(1).max(1_000_000).default(60),
+  RATE_LIMIT_CHECKOUT_WINDOW_SECONDS: z.coerce.number().int().min(1).max(3600).default(60),
+  RATE_LIMIT_PICKUP_LIMIT: z.coerce.number().int().min(1).max(1_000_000).default(120),
+  RATE_LIMIT_PICKUP_WINDOW_SECONDS: z.coerce.number().int().min(1).max(3600).default(60),
   PROXY_TIMEOUT_MS: z.coerce.number().int().min(100).max(60_000).default(5_000),
   /** Set only when running behind a known reverse proxy, so client IPs are trustworthy. */
   TRUST_PROXY: trustProxy,

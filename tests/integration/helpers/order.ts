@@ -84,6 +84,8 @@ export async function makeOrderHarness(
       outboxMaxAgeMs: 3_600_000_000,
       sagaStaleMs: 900_000,
       sagaWatchdogIntervalMs: 30_000,
+      noShowGraceMs: 900_000,
+      noShowIntervalMs: 30_000,
       ...opts.overrides,
     },
     keys: { accessPublic: await importPublicKey(pem(access.publicKey, 'spki')) },

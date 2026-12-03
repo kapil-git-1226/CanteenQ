@@ -44,6 +44,10 @@ export function toOrderDto(o: OrderRecord, opts: DtoOptions): OrderDto {
     history: o.history.map((h) => ({ status: h.status, at: h.at.toISOString(), note: h.note })),
     // Cancellation is allowed only before the kitchen accepts the order (planning.md section 1).
     canCancel: opts.viewerIsOwner && o.status === 'PLACED',
+    paymentRecorded: o.paymentStatus === 'PAID_AT_COUNTER',
+    checkInAt: o.checkInAt?.toISOString() ?? null,
+    readyAt: o.readyAt?.toISOString() ?? null,
+    pickedUpAt: o.pickedUpAt?.toISOString() ?? null,
     version: o.version,
     createdAt: o.createdAt.toISOString(),
   };

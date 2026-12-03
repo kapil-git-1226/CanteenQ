@@ -19,6 +19,8 @@ export interface OrderConfig {
   outboxMaxAgeMs: number;
   sagaStaleMs: number;
   sagaWatchdogIntervalMs: number;
+  noShowGraceMs: number;
+  noShowIntervalMs: number;
 }
 
 export interface OrderKeys {
@@ -50,6 +52,8 @@ export function buildOrderConfig(env: Env, serviceName: string = SERVICE_NAME): 
     outboxMaxAgeMs: env.OUTBOX_MAX_AGE_MS,
     sagaStaleMs: env.SAGA_STALE_MS,
     sagaWatchdogIntervalMs: env.SAGA_WATCHDOG_INTERVAL_MS,
+    noShowGraceMs: env.NO_SHOW_GRACE_MS,
+    noShowIntervalMs: env.NO_SHOW_INTERVAL_MS,
   };
 }
 

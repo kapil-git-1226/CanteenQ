@@ -29,6 +29,8 @@ async function ctx(): Promise<OrderContext> {
       outboxMaxAgeMs: 120_000,
       sagaStaleMs: 900_000,
       sagaWatchdogIntervalMs: 30_000,
+      noShowGraceMs: 900_000,
+      noShowIntervalMs: 30_000,
     },
     keys: { accessPublic: await importPublicKey(pem(pair.publicKey, 'spki')) },
     slots: { getSlot: async () => null },

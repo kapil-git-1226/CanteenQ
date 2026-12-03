@@ -19,6 +19,7 @@ import {
 } from './events/consumers/saga-replies.consumer.js';
 import { createOrderServices } from './services/container.js';
 import { SagaRecoveryWorker } from './workers/saga-recovery.worker.js';
+import { NoShowWorker } from './workers/no-show.worker.js';
 import { SagaWatchdog } from './workers/saga-watchdog.worker.js';
 
 const env = loadEnv();
@@ -109,6 +110,16 @@ async function connectDependencies(): Promise<void> {
   );
   watchdog.start();
   lifecycle.onShutdown('saga-watchdog', () => watchdog.stop());
+
+  const noShow = new NoShowWorker(
+    services.orders,
+    services.events,
+    logger,
+    env.NO_SHOW_INTERVAL_MS,
+    env.NO_SHOW_GRACE_MS,
+  );
+  noShow.start();
+  lifecycle.onShutdown('no-show-worker', () => noShow.stop());
 }
 
 connectDependencies().catch((err: unknown) => {

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { EXCHANGES, type Message } from '@canteenq/contracts';
+import { EXCHANGES, type Message, type ORDER_EVENT_TYPES } from '@canteenq/contracts';
 import { enqueueOutbox, type OutboxRecord } from '@canteenq/messaging';
 import type { Collection } from 'mongodb';
 import type { ClientSession } from 'mongoose';
@@ -84,7 +84,7 @@ export class OrderEventsService {
 
   /** A lifecycle event with a sanitized snapshot: no pickup code, no credentials. */
   orderEvent(
-    type: 'order.confirmed' | 'order.failed' | 'order.cancelled',
+    type: (typeof ORDER_EVENT_TYPES)[number],
     order: OrderRecord,
     session: ClientSession,
   ): Promise<void> {

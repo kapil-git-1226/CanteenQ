@@ -22,6 +22,9 @@ const envSchema = baseEnvSchema.extend({
   /** A saga still active this long after it started is reported as stale (deadline is 10 min). */
   SAGA_STALE_MS: z.coerce.number().int().min(1_000).max(86_400_000).default(900_000),
   SAGA_WATCHDOG_INTERVAL_MS: z.coerce.number().int().min(1_000).max(600_000).default(30_000),
+  /** A READY order is a no-show this long after its pickup window ended (planning.md: 15 min). */
+  NO_SHOW_GRACE_MS: z.coerce.number().int().min(1_000).max(86_400_000).default(900_000),
+  NO_SHOW_INTERVAL_MS: z.coerce.number().int().min(1_000).max(600_000).default(30_000),
   /** Longest a checkout may take before its holds are released (planning.md section 5: 10 min). */
   CHECKOUT_DEADLINE_MS: z.coerce.number().int().min(10_000).max(3_600_000).default(600_000),
   /** A checkout needs at least this long before the slot closes, or it is refused up front. */

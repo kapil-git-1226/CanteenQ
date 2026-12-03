@@ -29,7 +29,13 @@ export interface GatewayDeps {
   targets: Partial<Record<ServiceKey, string | undefined>>;
   verifyAccessToken: AccessTokenVerifier;
   userStatus: UserStatusChecker;
-  rateLimits: { auth: LimiterConfig; general: LimiterConfig };
+  rateLimits: {
+    auth: LimiterConfig;
+    general: LimiterConfig;
+    /** Separate budgets (planning.md section 7). Default to the general limit when omitted. */
+    checkout?: LimiterConfig;
+    pickup?: LimiterConfig;
+  };
   proxyTimeoutMs?: number;
   trustProxy?: boolean | number | string;
 }
@@ -74,6 +80,8 @@ export function buildApp(deps: GatewayDeps): Express {
   const limiters = {
     auth: createLimiter('auth', deps.rateLimits.auth),
     general: createLimiter('general', deps.rateLimits.general),
+    checkout: createLimiter('checkout', deps.rateLimits.checkout ?? deps.rateLimits.general),
+    pickup: createLimiter('pickup', deps.rateLimits.pickup ?? deps.rateLimits.general),
   };
   const bearer = authenticate(deps.verifyAccessToken);
   const liveAccount = requireLiveAccount(deps.userStatus);

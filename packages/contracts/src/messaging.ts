@@ -380,6 +380,32 @@ export const orderCancelledEventSchema = z.object({
   payload: orderSnapshotPayload,
 });
 
+/** Kitchen and pickup lifecycle events (Phase 6), same sanitized snapshot as the others. */
+const orderLifecycleEvent = <T extends string>(type: T) =>
+  z.object({
+    ...envelopeBaseShape,
+    kind: z.literal('event'),
+    type: z.literal(type),
+    payload: orderSnapshotPayload,
+  });
+export const orderAcceptedEventSchema = orderLifecycleEvent('order.accepted');
+export const orderPreparingEventSchema = orderLifecycleEvent('order.preparing');
+export const orderReadyEventSchema = orderLifecycleEvent('order.ready');
+export const orderPickedUpEventSchema = orderLifecycleEvent('order.picked_up');
+export const orderNoShowEventSchema = orderLifecycleEvent('order.no_show');
+
+/** Every order event type a consumer (notification, analytics, auth) can be bound to. */
+export const ORDER_EVENT_TYPES = [
+  'order.confirmed',
+  'order.failed',
+  'order.cancelled',
+  'order.accepted',
+  'order.preparing',
+  'order.ready',
+  'order.picked_up',
+  'order.no_show',
+] as const;
+
 /**
  * Discriminated union over `type`. Each phase adds members; additive optional fields stay in v1,
  * breaking changes get a new `version` with parallel consumers.
@@ -408,6 +434,11 @@ export const messageSchema = z.discriminatedUnion('type', [
   orderConfirmedEventSchema,
   orderFailedEventSchema,
   orderCancelledEventSchema,
+  orderAcceptedEventSchema,
+  orderPreparingEventSchema,
+  orderReadyEventSchema,
+  orderPickedUpEventSchema,
+  orderNoShowEventSchema,
 ]);
 
 export type Message = z.infer<typeof messageSchema>;

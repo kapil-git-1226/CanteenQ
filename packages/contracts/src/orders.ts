@@ -26,6 +26,8 @@ export type OrderStatus = z.infer<typeof orderStatusSchema>;
 /** Statuses after which nothing further happens from the checkout saga. */
 export const SETTLED_CHECKOUT_STATUSES: readonly OrderStatus[] = ['PLACED', 'FAILED'];
 
+const serviceDateLike = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'expected YYYY-MM-DD');
+
 export const PAYMENT_METHODS = ['PAY_AT_COUNTER', 'ONLINE'] as const;
 export const paymentMethodSchema = z.enum(PAYMENT_METHODS);
 export type PaymentMethod = z.infer<typeof paymentMethodSchema>;
@@ -96,10 +98,76 @@ export const orderDtoSchema = z.object({
   pickupCode: z.string().nullable(),
   history: z.array(orderHistoryEntrySchema),
   canCancel: z.boolean(),
+  /** Counter payment has been recorded by staff (always false for orders not paid at counter). */
+  paymentRecorded: z.boolean(),
+  checkInAt: z.string().nullable(),
+  readyAt: z.string().nullable(),
+  pickedUpAt: z.string().nullable(),
   version: z.number().int().nonnegative(),
   createdAt: z.string(),
 });
 export type OrderDto = z.infer<typeof orderDtoSchema>;
+
+/** Kitchen steps staff drive with `PATCH /orders/:id/status`. Pickup has its own route. */
+export const KITCHEN_TARGET_STATUSES = ['ACCEPTED', 'PREPARING', 'READY'] as const;
+export const orderStatusChangeRequestSchema = z.strictObject({
+  status: z.enum(KITCHEN_TARGET_STATUSES),
+  expectedVersion: z.number().int().min(1),
+});
+export type OrderStatusChangeRequest = z.infer<typeof orderStatusChangeRequestSchema>;
+
+/** Statuses the kitchen board shows. Pending checkouts are never shown to staff. */
+export const KITCHEN_VISIBLE_STATUSES = ['PLACED', 'ACCEPTED', 'PREPARING', 'READY'] as const;
+
+export const staffOrderQuerySchema = z.strictObject({
+  outletId: outletIdSchema,
+  slotId: z
+    .string()
+    .regex(/^[0-9a-f]{24}$/i)
+    .optional(),
+  status: z
+    .string()
+    .transform((v) => v.split(',').filter(Boolean))
+    .pipe(z.array(z.enum(KITCHEN_VISIBLE_STATUSES)).min(1).max(4))
+    .optional(),
+});
+
+/** Identify the order at the counter: the QR's code, or the token number printed on the screen. */
+export const pickupLookupSchema = z
+  .strictObject({
+    outletId: outletIdSchema,
+    serviceDate: serviceDateLike.optional(),
+    token: z.number().int().min(1).max(100_000).optional(),
+    code: z
+      .string()
+      .regex(/^[0-9A-Z]{24}$/)
+      .optional(),
+  })
+  .refine((v) => (v.token === undefined) !== (v.code === undefined), 'give a token or a code');
+export type PickupLookup = z.infer<typeof pickupLookupSchema>;
+
+export const pickupRequestSchema = z.strictObject({
+  expectedVersion: z.number().int().min(1),
+  code: z
+    .string()
+    .regex(/^[0-9A-Z]{24}$/)
+    .optional(),
+  token: z.number().int().min(1).max(100_000).optional(),
+});
+export type PickupRequest = z.infer<typeof pickupRequestSchema>;
+
+export const counterPaymentRequestSchema = z.strictObject({
+  expectedVersion: z.number().int().min(1),
+});
+
+/** Public screen data: token numbers and coarse status only. No names, items or order ids. */
+export const displayBoardSchema = z.object({
+  outletId: z.string(),
+  serviceDate: z.string(),
+  preparing: z.array(z.number().int().positive()),
+  ready: z.array(z.number().int().positive()),
+});
+export type DisplayBoard = z.infer<typeof displayBoardSchema>;
 
 export const orderListQuerySchema = z.strictObject({
   page: z.coerce.number().int().min(1).max(10_000).default(1),
