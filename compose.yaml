@@ -1,8 +1,7 @@
 name: canteenq
 
 # Core profile (default, no --profile flag): mongodb, mongo-init, rabbitmq, gateway, auth, catalog,
-# slot, order, notification, frontend. Optional profiles: payments (payment),
-# analytics (analytics). Observability profile arrives in Phase 9.
+# slot, order, payment, notification, frontend. Optional profile: analytics (analytics). Observability profile arrives in Phase 9.
 #
 # Only the frontend (5173) and gateway (4000) are published to all interfaces. MongoDB (27017),
 # RabbitMQ AMQP (5672) and management (15672) are bound to loopback for local tooling.
@@ -104,6 +103,7 @@ services:
       catalog-service: { condition: service_healthy }
       slot-service: { condition: service_healthy }
       order-service: { condition: service_healthy }
+      payment-service: { condition: service_healthy }
     environment:
       <<: *common-env
       PORT: 4000
@@ -112,9 +112,10 @@ services:
       CATALOG_URL: http://catalog-service:4002
       SLOT_URL: http://slot-service:4003
       ORDER_URL: http://order-service:4004
-      # Set these when enabling the matching profile, e.g.
-      #   PAYMENT_URL=http://payment-service:4005 docker compose --profile payments up -d
-      PAYMENT_URL: ${PAYMENT_URL:-}
+      # Payments are part of the core stack from Phase 7.
+      PAYMENT_URL: ${PAYMENT_URL:-http://payment-service:4005}
+      # Set the analytics URL when enabling its profile, e.g.
+      #   ANALYTICS_URL=http://analytics-service:4007 docker compose --profile analytics up -d
       # Realtime is part of the core stack from Phase 6: the gateway proxies /socket.io to it.
       NOTIFICATION_URL: ${NOTIFICATION_URL:-http://notification-service:4006}
       ANALYTICS_URL: ${ANALYTICS_URL:-}
@@ -271,7 +272,6 @@ services:
 
   payment-service:
     <<: *service
-    profiles: ['payments']
     build:
       context: .
       dockerfile: services/payment-service/Dockerfile
@@ -281,6 +281,18 @@ services:
       PORT: 4005
       MONGODB_URI: mongodb://${MONGO_PAYMENT_USER}:${MONGO_PAYMENT_PASSWORD}@mongodb:27017/canteenq_payments?replicaSet=rs0&authSource=canteenq_payments
       RABBITMQ_URL: amqp://${RABBITMQ_PAYMENT_USER}:${RABBITMQ_PAYMENT_PASSWORD}@rabbitmq:5672/${RABBITMQ_VHOST}
+      JWT_PUBLIC_KEY_PATH: /run/keys/public/access-public.pem
+      SERVICE_PRIVATE_KEY_PATH: /run/secrets/service-private.pem
+      ORDER_URL: http://order-service:4004
+      # `mock` is offline and needs no account. For Razorpay test mode set PAYMENT_PROVIDER=razorpay
+      # and the two test keys in .env (never commit them).
+      PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-mock}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:?run npm run env:init to generate PAYMENT_WEBHOOK_SECRET}
+    volumes:
+      - ./.secrets/keys/public:/run/keys/public:ro
+      - ./.secrets/keys/private/payment-service.pem:/run/secrets/service-private.pem:ro
     healthcheck:
       test:
         [

@@ -33,6 +33,7 @@ export function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(false);
+  const [method, setMethod] = useState<'PAY_AT_COUNTER' | 'ONLINE'>('PAY_AT_COUNTER');
 
   async function place() {
     if (!slot || !outletId) return;
@@ -45,7 +46,7 @@ export function CheckoutPage() {
           outletId,
           slotId: slot.id,
           items: lines.map((l) => ({ menuItemId: l.menuItemId, qty: l.qty })),
-          paymentMethod: 'PAY_AT_COUNTER',
+          paymentMethod: method,
         },
         ensureKey(),
       );
@@ -115,7 +116,29 @@ export function CheckoutPage() {
 
           <div className="card space-y-3 p-4">
             <h2 className="text-2xl">3. Confirm</h2>
-            <p className="text-sm text-ink-soft">Payment: pay at the counter when you collect.</p>
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium">Payment</legend>
+              {(
+                [
+                  ['PAY_AT_COUNTER', 'Pay at the counter when you collect'],
+                  ['ONLINE', 'Pay online now (test mode, no real money)'],
+                ] as const
+              ).map(([value, label]) => (
+                <label
+                  key={value}
+                  className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-control border border-line px-3"
+                >
+                  <input
+                    type="radio"
+                    name="payment-method"
+                    value={value}
+                    checked={method === value}
+                    onChange={() => setMethod(value)}
+                  />
+                  <span>{label}</span>
+                </label>
+              ))}
+            </fieldset>
             <p aria-live="polite">
               {slot ? `Pickup: ${formatWindow(slot)}` : 'Choose a pickup window to continue.'}
             </p>

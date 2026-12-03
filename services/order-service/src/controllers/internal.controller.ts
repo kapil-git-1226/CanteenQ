@@ -7,6 +7,33 @@ export class InternalController {
   constructor(private readonly services: OrderServices) {}
 
   /**
+   * What the payment service needs before it lets a customer try again: the owner, whether the
+   * order is still waiting for payment, how long it has, and the authoritative amount.
+   */
+  checkout: RequestHandler = async (req, res) => {
+    const id = String(req.params['id'] ?? '');
+    const order = await this.services.orders.findById(id);
+    if (!order) throw AppError.notFound('Order not found');
+    const saga = await this.services.sagas.findByOrderAndKind(id, 'checkout');
+    res.json({
+      success: true,
+      data: {
+        orderId: order._id.toString(),
+        userId: order.userId,
+        status: order.status,
+        paymentMethod: order.paymentMethod,
+        paymentStatus: order.paymentStatus,
+        totalPaise: order.totalPaise,
+        awaitingPayment:
+          order.status === 'PENDING_CHECKOUT' &&
+          saga?.state === 'RUNNING' &&
+          saga.step === 'PAYMENT',
+        deadline: saga?.deadline.toISOString() ?? null,
+      },
+    });
+  };
+
+  /**
    * Who owns an order and where it belongs. The notification service uses it to decide who may
    * join an order's room. Only ids and the status: nothing the owner would not already know.
    */

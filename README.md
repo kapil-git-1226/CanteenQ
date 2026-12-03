@@ -1,14 +1,54 @@
 # CanteenQ
 
 Campus canteen preorder platform, built as a microservices monorepo. `planning.md` is the single
-source of truth. This repository is at **Phase 6 (realtime kitchen and pickup)** on top of
-Phase 5 (messaging and recovery hardening), Phase 4 (orders and checkout saga), Phase 3
-(slot service), Phase 2 (catalog and inventory), Phase 1 (gateway and auth) and the Phase 0
-skeleton. A student can fill a cart, pick a window and place a pay-at-counter order. The kitchen
-board, QR scan and online payment come in later phases.
+source of truth. This repository is at **Phase 7 (test payments and reconciliation)** on top of
+Phase 6 (realtime kitchen and pickup), Phase 5 (messaging and recovery hardening), Phase 4 (orders
+and checkout saga), Phase 3 (slot service), Phase 2 (catalog and inventory), Phase 1 (gateway and
+auth) and the Phase 0 skeleton. A student can fill a cart, pick a window and pay at the counter or
+online (test mode), and the kitchen runs the order through to pickup. Analytics comes in a later
+phase.
 
 > Microservices add latency and operational weight, and a single campus does not need them. They are
 > a deliberate learning goal. See `docs/adr/`.
+
+## What Phase 7 adds
+
+- **Online payment, test mode only.** At checkout a student can choose "Pay online". The order holds
+  the pickup window and food, waits for a verified payment, and is placed only after it. No real
+  money is ever taken: Razorpay test keys are required and live keys are refused at startup.
+- **Payment service** (now in the core stack): payment attempts, the signed provider webhook, refunds
+  and a reconciler that asks the provider about anything left open. It works without a webhook (for
+  example when no tunnel is available): the reconciler polls the provider every few seconds.
+- **Money safety.** A payment is believed only from the provider (verified webhook, or the
+  provider's own answer), with amount and currency checked against the order's price snapshot. A
+  payment captured after the order failed, expired or was cancelled is refunded, never rebooked. A
+  provider call that gets no answer is looked up before it is repeated, and after bounded tries is
+  flagged for a person. Customers who pay twice get the extra payment refunded.
+- **Retry.** After a failed payment the student can try again while the order is still waiting and has
+  time left; never while an attempt is in doubt or already paid.
+- **Two providers behind one interface.** `PAYMENT_PROVIDER=mock` (default) is offline and
+  deterministic for CI and demos. `PAYMENT_PROVIDER=razorpay` talks to Razorpay test mode.
+- Design record: `docs/adr/0012-test-payments-and-reconciliation.md`. Runbook:
+  `docs/runbooks/payments.md`.
+
+### Try a real test payment (Razorpay test mode)
+
+1. Create a free Razorpay account and switch the dashboard to **Test Mode**. Settings, API Keys,
+   Generate Test Key. No real money moves and no KYC is needed.
+2. Put the keys in your own `.env` (never commit it):
+
+   ```bash
+   PAYMENT_PROVIDER=razorpay
+   RAZORPAY_KEY_ID=rzp_test_...
+   RAZORPAY_KEY_SECRET=...
+   ```
+
+3. `docker compose up -d --build payment-service api-gateway`, sign in as a student, choose
+   "Pay online", and pay with a Razorpay test card or test UPI id from their docs.
+4. Optional, for instant confirmation: expose the gateway with a tunnel and add
+   `https://<tunnel>/api/v1/payments/webhook` in Razorpay (Settings, Webhooks) with the secret from
+   `PAYMENT_WEBHOOK_SECRET` in your `.env`, and events `payment.captured`, `payment.failed`,
+   `refund.processed`, `refund.failed`. Without it the reconciler finds the payment within seconds.
 
 ## What Phase 6 adds
 
@@ -254,7 +294,6 @@ Follow logs of one service: `docker compose logs -f order-service`.
 Optional profiles (not part of core):
 
 ```bash
-PAYMENT_URL=http://payment-service:4005 docker compose --profile payments up -d --build
 ANALYTICS_URL=http://analytics-service:4007 docker compose --profile analytics up -d --build
 ```
 

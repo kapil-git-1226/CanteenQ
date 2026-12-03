@@ -4,8 +4,8 @@
  */
 export type RouteMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
 export type RouteAuth = 'none' | 'bearer';
-export type RouteLimiter = 'auth' | 'general' | 'checkout' | 'pickup';
-export type ServiceKey = 'auth' | 'catalog' | 'slot' | 'order' | 'notification';
+export type RouteLimiter = 'auth' | 'general' | 'checkout' | 'pickup' | 'webhook';
+export type ServiceKey = 'auth' | 'catalog' | 'slot' | 'order' | 'payment' | 'notification';
 
 export interface GatewayRoute {
   method: RouteMethod;
@@ -214,6 +214,29 @@ export const ROUTES: readonly GatewayRoute[] = [
     service: 'order',
     auth: 'bearer',
     limiter: 'general',
+  },
+  // Online payments (Phase 7). The webhook has no bearer token: its HMAC signature, checked by the
+  // payment service over the raw body, is the credential. The gateway does not parse bodies.
+  {
+    method: 'get',
+    path: '/api/v1/payments/orders/:orderId',
+    service: 'payment',
+    auth: 'bearer',
+    limiter: 'general',
+  },
+  {
+    method: 'post',
+    path: '/api/v1/payments/orders/:orderId/retry',
+    service: 'payment',
+    auth: 'bearer',
+    limiter: 'checkout',
+  },
+  {
+    method: 'post',
+    path: '/api/v1/payments/webhook',
+    service: 'payment',
+    auth: 'none',
+    limiter: 'webhook',
   },
   // The public token screen: token numbers only, no sign-in.
   {

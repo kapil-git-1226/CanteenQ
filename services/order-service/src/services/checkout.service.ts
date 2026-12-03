@@ -64,12 +64,6 @@ export class CheckoutService {
     const existing = await this.orders.findByUserKey(userId, idempotencyKey);
     if (existing) return this.replay(existing, prepared.requestHash);
 
-    if (request.paymentMethod === 'ONLINE') {
-      throw AppError.validation('Online payment is not available yet', {
-        reason: 'ONLINE_PAYMENT_NOT_ENABLED',
-      });
-    }
-
     // Refuse new work while earlier commands cannot be sent (broker down, relay behind).
     await this.admission?.admit();
 
@@ -108,7 +102,7 @@ export class CheckoutService {
         const saga = await this.sagas.insert(
           {
             orderId: created._id.toString(),
-            view: newCheckoutSaga(),
+            view: newCheckoutSaga(request.paymentMethod === 'ONLINE'),
             deadline,
             nextAttemptAt: new Date(now.getTime() + this.tuning.sagaStepTimeoutMs),
           },
@@ -193,6 +187,11 @@ export class CheckoutService {
       );
       await this.events.command('slot.release', pending, saga, session);
       await this.events.command('inventory.release', pending, saga, session);
+      // A paid online order gets its money back; the refund is tracked on the order separately.
+      if (pending.paymentMethod === 'ONLINE' && pending.paymentStatus === 'CAPTURED') {
+        const refunding = await this.orders.setPaymentStatus(orderId, 'REFUND_PENDING', session);
+        await this.events.command('payment.refund', refunding ?? pending, saga, session);
+      }
       return pending;
     });
   }

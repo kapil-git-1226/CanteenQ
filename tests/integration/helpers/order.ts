@@ -10,7 +10,8 @@ import { createLogger } from '@canteenq/logger';
 import { buildApp } from '../../../services/order-service/src/app.js';
 import type { OrderContext } from '../../../services/order-service/src/config/context.js';
 import { outboxCollection } from '../../../services/order-service/src/db/collections.js';
-import type { PricedItem, SagaReply } from '../../../services/order-service/src/domain/saga.js';
+import type { PricedItem } from '../../../services/order-service/src/domain/saga.js';
+import type { IncomingReply } from '../../../services/order-service/src/services/saga.service.js';
 import {
   createOrderServices,
   type OrderServices,
@@ -48,7 +49,7 @@ export interface OrderHarness {
   ) => Promise<string>;
   commandsFor: (orderId: string, type?: string) => Promise<OutboxDoc[]>;
   eventsFor: (orderId: string, type: string) => Promise<OutboxDoc[]>;
-  reply: (orderId: string, r: SagaReply) => Promise<void>;
+  reply: (orderId: string, r: IncomingReply) => Promise<void>;
   slotReserved: (orderId: string) => Promise<void>;
   invReserved: (orderId: string, items: PricedItem[]) => Promise<void>;
   driveToPlaced: (orderId: string, items?: PricedItem[]) => Promise<void>;
@@ -59,7 +60,11 @@ export const sampleItems = (): PricedItem[] => [
 ];
 
 export async function makeOrderHarness(
-  opts: { fixedNow?: Date; overrides?: Partial<OrderContext['config']> } = {},
+  opts: {
+    fixedNow?: Date;
+    overrides?: Partial<OrderContext['config']>;
+    callerKeys?: NonNullable<OrderContext['keys']['callerKeys']>;
+  } = {},
 ): Promise<OrderHarness> {
   const access = generateKeyPairSync('ec', { namedCurve: 'P-256' });
   const slots = new Map<string, SlotDto>();
@@ -88,7 +93,10 @@ export async function makeOrderHarness(
       noShowIntervalMs: 30_000,
       ...opts.overrides,
     },
-    keys: { accessPublic: await importPublicKey(pem(access.publicKey, 'spki')) },
+    keys: {
+      accessPublic: await importPublicKey(pem(access.publicKey, 'spki')),
+      ...(opts.callerKeys ? { callerKeys: opts.callerKeys } : {}),
+    },
     slots: {
       getSlot: async (id) => {
         if (failSlotLookups.on) throw new Error('slot service down');
@@ -112,7 +120,7 @@ export async function makeOrderHarness(
     (await outbox()
       .find({ 'payload.correlationId': orderId, ...extra })
       .toArray()) as unknown as OutboxDoc[];
-  const reply = (orderId: string, r: SagaReply) =>
+  const reply = (orderId: string, r: IncomingReply) =>
     runInTransaction((s) => services.saga.handleReply(r, orderId, s));
   return {
     app: buildApp({ logger, checks: [], ctx, services }),

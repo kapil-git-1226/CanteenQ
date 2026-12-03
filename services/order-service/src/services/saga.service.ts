@@ -22,6 +22,10 @@ export interface SagaTuning {
   maxAttempts: number;
 }
 
+/** Everything the order service learns from other services: saga replies plus refund outcomes. */
+export type IncomingReply =
+  SagaReply | { type: 'payment.refunded' } | { type: 'payment.refund_failed' };
+
 export type RecoveryOutcome = 'noop' | 'resent' | 'compensating' | 'needs_review';
 
 const toView = (s: SagaRecord): SagaView => ({
@@ -48,15 +52,48 @@ export class SagaService {
     private readonly clock: () => Date = () => new Date(),
   ) {}
 
-  /** Apply one reply from the slot or catalog service. Stale and duplicate replies change nothing. */
-  async handleReply(reply: SagaReply, orderId: string, session: ClientSession): Promise<void> {
+  /**
+   * Apply one reply from the slot, catalog or payment service. Stale and duplicate replies change
+   * nothing. Refund outcomes are tracked on the order only: a refund never holds a checkout open.
+   */
+  async handleReply(reply: IncomingReply, orderId: string, session: ClientSession): Promise<void> {
+    if (reply.type === 'payment.refunded' || reply.type === 'payment.refund_failed') {
+      await this.orders.setPaymentStatus(
+        orderId,
+        reply.type === 'payment.refunded' ? 'REFUNDED' : 'REFUND_FAILED',
+        session,
+      );
+      return;
+    }
     const saga = await this.sagas.findActiveByOrderId(orderId, session);
-    if (!saga) return; // settled, cancelled or unknown: nothing is waiting for this
+    if (!saga) {
+      await this.onSettledReply(reply, orderId, session);
+      return;
+    }
     const order = await this.orders.findById(orderId, session);
     if (!order) return;
     const transition = applyReply(toView(saga), reply);
     if (!transition.changed) return;
     await this.persist(saga, order, transition, session);
+  }
+
+  /**
+   * A reply for an order whose saga has already settled. The only one that matters is a payment
+   * captured after the order failed or was cancelled: the money goes back, the order is not
+   * rebooked. A capture for an order that was placed is just a duplicate.
+   */
+  private async onSettledReply(
+    reply: IncomingReply,
+    orderId: string,
+    session: ClientSession,
+  ): Promise<void> {
+    if (reply.type !== 'payment.captured') return;
+    const order = await this.orders.findById(orderId, session);
+    if (!order || order.paymentMethod !== 'ONLINE') return;
+    if (!['FAILED', 'CANCELLED', 'CANCEL_PENDING'].includes(order.status)) return;
+    const marked = await this.orders.setPaymentStatus(orderId, 'REFUND_PENDING', session);
+    if (!marked) return; // a refund is already under way or done
+    await this.events.command('payment.refund', marked, { deadline: this.clock() }, session);
   }
 
   /** Write a transition: saga row, then effects on the order, then the commands it calls for. */
@@ -107,6 +144,15 @@ export class SagaService {
             session,
           );
           if (next) current = next;
+          break;
+        }
+        case 'PAYMENT_STATUS': {
+          const updated = await this.orders.setPaymentStatus(
+            order._id.toString(),
+            effect.status,
+            session,
+          );
+          if (updated) current = { ...current, paymentStatus: updated.paymentStatus };
           break;
         }
         case 'PLACE':

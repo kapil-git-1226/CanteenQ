@@ -58,6 +58,11 @@ export function createOrderModule(
     audience: config.serviceName,
   });
   internalRouter.get('/internal/orders/:id/access', internalAuth, internal.access);
+  const checkoutAuth = requireServiceAuth(SERVICE_SCOPES.orderCheckout, {
+    callerKeys: keys.callerKeys ?? new Map(),
+    audience: config.serviceName,
+  });
+  internalRouter.get('/internal/orders/:id/checkout', checkoutAuth, internal.checkout);
 
   return { publicRouter, internalRouter, services };
 }

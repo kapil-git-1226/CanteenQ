@@ -36,6 +36,7 @@ const app = buildApp({
     catalog: env.CATALOG_URL,
     slot: env.SLOT_URL,
     order: env.ORDER_URL,
+    payment: env.PAYMENT_URL,
     notification: env.NOTIFICATION_URL,
   },
   verifyAccessToken: createAccessTokenVerifier({
@@ -62,6 +63,10 @@ const app = buildApp({
     pickup: {
       windowMs: env.RATE_LIMIT_PICKUP_WINDOW_SECONDS * 1000,
       limit: env.RATE_LIMIT_PICKUP_LIMIT,
+    },
+    webhook: {
+      windowMs: env.RATE_LIMIT_WEBHOOK_WINDOW_SECONDS * 1000,
+      limit: env.RATE_LIMIT_WEBHOOK_LIMIT,
     },
   },
   proxyTimeoutMs: env.PROXY_TIMEOUT_MS,

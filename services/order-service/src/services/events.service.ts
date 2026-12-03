@@ -73,6 +73,21 @@ export class OrderEventsService {
       'inventory.confirm': { orderId, operationId: `${orderId}:inventory-confirm` },
       'slot.release': { orderId, operationId: `${orderId}:slot-release` },
       'inventory.release': { orderId, operationId: `${orderId}:inventory-release` },
+      // The amount is the catalog's price snapshot on the order, never anything the client sent.
+      'payment.initiate': {
+        orderId,
+        userId: order.userId,
+        outletId: order.outletId,
+        amountPaise: order.totalPaise ?? 0,
+        currency: 'INR',
+        expiresAt,
+        operationId: `${orderId}:payment-initiate`,
+      },
+      'payment.refund': {
+        orderId,
+        reason: order.status,
+        operationId: `${orderId}:payment-refund`,
+      },
     };
     return enqueueOutbox(
       this.outbox,

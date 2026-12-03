@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/Button';
 import { Modal } from '../../components/ui/Modal';
 import { formatPrice } from '../../features/catalog/types';
 import { cancelOrder } from '../../features/orders/api';
+import { paymentSummary } from '../../features/payments/types';
 import { useOrder } from '../../features/orders/hooks';
 import { STATUS_LABEL, failureMessage, type OrderStatus } from '../../features/orders/types';
 import { toApiError } from '../../lib/api';
@@ -96,6 +97,11 @@ export function OrderDetailPage() {
 
           <OrderStatusStepper status={order.status} />
           {order.status === 'FAILED' && <p role="alert">{failureMessage(order.failureReason)}</p>}
+          {order.paymentMethod === 'ONLINE' && (
+            <p className="text-sm text-ink-soft" data-testid="payment-summary">
+              {paymentSummary(order.paymentMethod, order.paymentStatus)}
+            </p>
+          )}
           {isTrackable(order.status) && (
             <p className="text-sm text-ink-soft" data-testid="ready-estimate">
               Estimated ready by {formatTime(order.slotStartsAt)} (start of your pickup window)

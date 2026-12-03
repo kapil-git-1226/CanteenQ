@@ -125,9 +125,8 @@ describe('POST /orders', () => {
     expect((await post(body({ items: [] }))).status).toBe(400);
     expect((await post(body({ items: [{ menuItemId: 'm1', qty: 11 }] }))).status).toBe(400);
     expect((await post(body({ extra: 1 }))).status).toBe(400);
-    const online = await post(body({ paymentMethod: 'ONLINE' }));
-    expect(online.status).toBe(400);
-    expect(online.body.error.details.reason).toBe('ONLINE_PAYMENT_NOT_ENABLED');
+    // Online payment is accepted since Phase 7; only unknown methods are refused.
+    expect((await post(body({ paymentMethod: 'CRYPTO' }))).status).toBe(400);
   });
 
   it('sums duplicate items and rejects totals over 10 per item', async () => {

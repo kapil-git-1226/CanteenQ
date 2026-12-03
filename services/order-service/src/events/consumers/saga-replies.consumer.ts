@@ -1,4 +1,4 @@
-import { QUEUES, type Message } from '@canteenq/contracts';
+import { PAYMENT_EVENT_TYPES, QUEUES, type Message } from '@canteenq/contracts';
 import type { Logger } from '@canteenq/logger';
 import {
   processOnce,
@@ -8,8 +8,7 @@ import {
 } from '@canteenq/messaging';
 import mongoose from 'mongoose';
 import { inboxCollection } from '../../db/collections.js';
-import type { SagaReply } from '../../domain/saga.js';
-import type { SagaService } from '../../services/saga.service.js';
+import type { IncomingReply, SagaService } from '../../services/saga.service.js';
 
 const CONSUMER_NAME = 'order-saga-replies';
 
@@ -30,11 +29,19 @@ export const SAGA_REPLY_KEYS = [
   'inventory.released',
   'inventory.expired',
   'inventory.reservation_failed',
+  ...PAYMENT_EVENT_TYPES,
 ] as const;
 
 /** Map a broker message to the saga's reply type, or null for anything this saga ignores. */
-export function toSagaReply(message: Message): { orderId: string; reply: SagaReply } | null {
+export function toSagaReply(message: Message): { orderId: string; reply: IncomingReply } | null {
   switch (message.type) {
+    case 'payment.initiated':
+    case 'payment.captured':
+    case 'payment.failed':
+    case 'payment.unknown':
+    case 'payment.refunded':
+    case 'payment.refund_failed':
+      return { orderId: message.payload.orderId, reply: { type: message.type } };
     case 'slot.reserved':
     case 'slot.confirmed':
     case 'slot.released':

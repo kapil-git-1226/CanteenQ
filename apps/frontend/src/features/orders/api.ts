@@ -5,7 +5,7 @@ export interface CheckoutBody {
   outletId: string;
   slotId: string;
   items: { menuItemId: string; qty: number }[];
-  paymentMethod: 'PAY_AT_COUNTER';
+  paymentMethod: 'PAY_AT_COUNTER' | 'ONLINE';
 }
 
 /** The key identifies one checkout attempt: retries of the same attempt must send the same key. */

@@ -31,6 +31,8 @@ export const COMMAND_ROUTING_KEYS = {
   slotReserve: 'slot.reserve',
   slotConfirm: 'slot.confirm',
   slotRelease: 'slot.release',
+  paymentInitiate: 'payment.initiate',
+  paymentRefund: 'payment.refund',
 } as const;
 
 /** Queues each service declares at startup. Gateway has none. Domain bindings arrive per phase. */
@@ -406,6 +408,121 @@ export const ORDER_EVENT_TYPES = [
   'order.no_show',
 ] as const;
 
+/** Order -> payment: start an online payment for a priced order (planning.md section 5). */
+export const paymentInitiateCommandSchema = z.object({
+  ...envelopeBaseShape,
+  kind: z.literal('command'),
+  type: z.literal('payment.initiate'),
+  payload: z.object({
+    orderId: z.string().min(1),
+    userId: z.string().min(1),
+    outletId: z.string().min(1),
+    /** From the order's authoritative price snapshot, never from the client. */
+    amountPaise: z.number().int().min(1),
+    currency: z.literal('INR'),
+    expiresAt: isoInstant,
+    operationId: z.string().optional(),
+  }),
+});
+
+/** Order -> payment: give back whatever this order's customer paid. Idempotent per order. */
+export const paymentRefundCommandSchema = z.object({
+  ...envelopeBaseShape,
+  kind: z.literal('command'),
+  type: z.literal('payment.refund'),
+  payload: z.object({
+    orderId: z.string().min(1),
+    reason: z.string().max(100),
+    operationId: z.string().optional(),
+  }),
+});
+
+export const paymentInitiatedEventSchema = z.object({
+  ...envelopeBaseShape,
+  kind: z.literal('event'),
+  type: z.literal('payment.initiated'),
+  payload: z.object({
+    orderId: z.string(),
+    attemptId: z.string(),
+    attemptNo: z.number().int().positive(),
+    amountPaise: z.number().int().positive(),
+    state: z.literal('CREATED'),
+  }),
+});
+
+export const paymentCapturedEventSchema = z.object({
+  ...envelopeBaseShape,
+  kind: z.literal('event'),
+  type: z.literal('payment.captured'),
+  payload: z.object({
+    orderId: z.string(),
+    attemptId: z.string(),
+    attemptNo: z.number().int().positive(),
+    amountPaise: z.number().int().positive(),
+    state: z.literal('CAPTURED'),
+  }),
+});
+
+export const paymentFailedEventSchema = z.object({
+  ...envelopeBaseShape,
+  kind: z.literal('event'),
+  type: z.literal('payment.failed'),
+  payload: z.object({
+    orderId: z.string(),
+    attemptId: z.string(),
+    attemptNo: z.number().int().positive(),
+    reasonCode: z.string(),
+    message: z.string().max(300),
+  }),
+});
+
+/** The provider's answer could not be established; a person or the reconciler must settle it. */
+export const paymentUnknownEventSchema = z.object({
+  ...envelopeBaseShape,
+  kind: z.literal('event'),
+  type: z.literal('payment.unknown'),
+  payload: z.object({
+    orderId: z.string(),
+    attemptId: z.string(),
+    attemptNo: z.number().int().positive(),
+    message: z.string().max(300),
+  }),
+});
+
+export const paymentRefundedEventSchema = z.object({
+  ...envelopeBaseShape,
+  kind: z.literal('event'),
+  type: z.literal('payment.refunded'),
+  payload: z.object({
+    orderId: z.string(),
+    refundId: z.string(),
+    amountPaise: z.number().int().positive(),
+    state: z.literal('REFUNDED'),
+  }),
+});
+
+export const paymentRefundFailedEventSchema = z.object({
+  ...envelopeBaseShape,
+  kind: z.literal('event'),
+  type: z.literal('payment.refund_failed'),
+  payload: z.object({
+    orderId: z.string(),
+    refundId: z.string(),
+    reasonCode: z.string(),
+    message: z.string().max(300),
+  }),
+});
+
+/** Payment events the order service reacts to. Bound to `order.events.v1` by routing key. */
+export const PAYMENT_EVENT_TYPES = [
+  'payment.initiated',
+  'payment.captured',
+  'payment.failed',
+  'payment.unknown',
+  'payment.refunded',
+  'payment.refund_failed',
+] as const;
+
 /**
  * Discriminated union over `type`. Each phase adds members; additive optional fields stay in v1,
  * breaking changes get a new `version` with parallel consumers.
@@ -439,6 +556,14 @@ export const messageSchema = z.discriminatedUnion('type', [
   orderReadyEventSchema,
   orderPickedUpEventSchema,
   orderNoShowEventSchema,
+  paymentInitiateCommandSchema,
+  paymentRefundCommandSchema,
+  paymentInitiatedEventSchema,
+  paymentCapturedEventSchema,
+  paymentFailedEventSchema,
+  paymentUnknownEventSchema,
+  paymentRefundedEventSchema,
+  paymentRefundFailedEventSchema,
 ]);
 
 export type Message = z.infer<typeof messageSchema>;

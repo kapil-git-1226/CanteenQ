@@ -6,6 +6,8 @@ import { Button } from '../../components/ui/Button';
 import { AnimatedCheck } from '../../components/ui/AnimatedCheck';
 import { Spinner } from '../../components/ui/Spinner';
 import { useCartStore } from '../../store/cart';
+import { PaymentPanel } from '../payments/PaymentPanel';
+import { refundMessage } from '../payments/types';
 import { useOrder } from './hooks';
 import { failureMessage } from './types';
 
@@ -43,6 +45,15 @@ export function CheckoutProgress({ orderId }: { orderId: string }) {
     );
   }
 
+  // An online order that is priced (food and window held) is now waiting for its payment.
+  if (
+    order.status === 'PENDING_CHECKOUT' &&
+    order.paymentMethod === 'ONLINE' &&
+    order.totalPaise !== null
+  ) {
+    return <PaymentPanel orderId={order.id} />;
+  }
+
   if (order.status === 'PENDING_CHECKOUT' || order.status === 'COMPENSATING') {
     const releasing = order.status === 'COMPENSATING';
     return (
@@ -68,7 +79,11 @@ export function CheckoutProgress({ orderId }: { orderId: string }) {
       <div role="alert" className="card space-y-4 p-6">
         <h2 className="text-2xl">Your order was not placed</h2>
         <p>{failureMessage(order.failureReason)}</p>
-        <p className="text-sm text-ink-soft">You have not been charged and nothing is reserved.</p>
+        <p className="text-sm text-ink-soft">
+          {order.paymentMethod === 'ONLINE'
+            ? (refundMessage(order.paymentStatus) ?? 'Nothing is reserved.')
+            : 'You have not been charged and nothing is reserved.'}
+        </p>
         <Button onClick={newAttempt}>Back to my cart</Button>
       </div>
     );
@@ -94,7 +109,11 @@ export function CheckoutProgress({ orderId }: { orderId: string }) {
           </motion.span>
         </p>
       )}
-      <p className="text-sm text-ink-soft">Pay at the counter when you collect your food.</p>
+      <p className="text-sm text-ink-soft">
+        {order.paymentMethod === 'ONLINE'
+          ? 'Paid online. Just show your token when you collect your food.'
+          : 'Pay at the counter when you collect your food.'}
+      </p>
       <div className="flex flex-wrap justify-center gap-3">
         <Link
           to={`/app/orders/${order.id}`}

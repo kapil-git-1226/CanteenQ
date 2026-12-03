@@ -122,6 +122,37 @@ export class OrderRepository {
       .exec();
   }
 
+  /**
+   * Record how the customer's online payment stands. This is not a status change, so the order
+   * `version` (which staff compare-and-set on) is left alone. Refund states only move forward:
+   * `REFUND_PENDING` never overwrites `REFUNDED`.
+   */
+  async setPaymentStatus(
+    orderId: string,
+    status: string,
+    session: ClientSession,
+  ): Promise<OrderRecord | null> {
+    const blocked: Record<string, string[]> = {
+      PENDING: ['CAPTURED', 'REFUND_PENDING', 'REFUNDED', 'REFUND_FAILED'],
+      FAILED: ['CAPTURED', 'REFUND_PENDING', 'REFUNDED', 'REFUND_FAILED'],
+      UNKNOWN: ['CAPTURED', 'REFUND_PENDING', 'REFUNDED', 'REFUND_FAILED'],
+      CAPTURED: ['REFUND_PENDING', 'REFUNDED', 'REFUND_FAILED'],
+      REFUND_PENDING: ['REFUNDED', 'REFUND_FAILED'],
+      REFUND_FAILED: ['REFUNDED'],
+    };
+    return OrderModel.findOneAndUpdate(
+      {
+        _id: orderId,
+        paymentMethod: 'ONLINE',
+        paymentStatus: { $nin: [status, ...(blocked[status] ?? [])] },
+      },
+      { $set: { paymentStatus: status } },
+      { returnDocument: 'after', session },
+    )
+      .lean<OrderRecord>()
+      .exec();
+  }
+
   /** Orders the kitchen works on for one outlet and day, grouped by window then token. */
   listForKitchen(
     outletId: string,

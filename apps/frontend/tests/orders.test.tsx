@@ -225,6 +225,61 @@ describe('checkout', () => {
     expect(useCartStore.getState().lines).toHaveLength(0);
   }, 15_000);
 
+  it('sends the chosen payment method, and shows the payment step for an online order', async () => {
+    seedCart();
+    const online = order({ paymentMethod: 'ONLINE', paymentStatus: 'PENDING' });
+    const adapter = mount('/app/checkout', (c) => {
+      if (c.method === 'post' && c.url === '/orders') {
+        return {
+          status: 202,
+          data: {
+            success: true,
+            data: { orderId: ORDER_ID, status: 'PENDING_CHECKOUT', statusUrl: '' },
+          },
+        };
+      }
+      if (c.method === 'get' && c.url === `/orders/${ORDER_ID}`) {
+        return { status: 200, data: { success: true, data: { order: online } } };
+      }
+      if (c.method === 'get' && c.url === `/payments/orders/${ORDER_ID}`) {
+        return {
+          status: 200,
+          data: {
+            success: true,
+            data: {
+              orderId: ORDER_ID,
+              attemptNo: 1,
+              state: 'CREATED',
+              provider: 'razorpay',
+              keyId: 'rzp_test_abc',
+              providerOrderId: 'order_X',
+              amountPaise: 10000,
+              currency: 'INR',
+              failureReason: null,
+              canRetry: false,
+              refundState: 'NONE',
+            },
+          },
+        };
+      }
+      return { status: 404 };
+    });
+    const r = await screen.findByRole('radio', { name: /12:00 PM – 12:15 PM, Quiet/ });
+    fireEvent.click(r);
+    await waitFor(() => expect(r).toHaveAttribute('aria-checked', 'true'));
+    fireEvent.click(screen.getByRole('radio', { name: /pay online now/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
+
+    expect(
+      await screen.findByRole('button', { name: /pay ₹100/i }, { timeout: 5000 }),
+    ).toBeInTheDocument();
+    expect(JSON.parse(posts(adapter)[0]!.data as string)).toMatchObject({
+      paymentMethod: 'ONLINE',
+    });
+    // Held, not placed: no token and no success screen.
+    expect(screen.queryByTestId('token')).not.toBeInTheDocument();
+  }, 15_000);
+
   it('retries a failed submit with the same idempotency key', async () => {
     seedCart();
     let n = 0;

@@ -29,6 +29,8 @@ export const SERVICE_SCOPES = {
   slotRead: 'slot:read',
   /** Who owns an order and which outlet it belongs to, for the notification service's rooms. */
   orderAccess: 'order:access',
+  /** An order's authoritative amount and checkout state, for the payment service. */
+  orderCheckout: 'order:checkout',
 } as const;
 export type ServiceScope = (typeof SERVICE_SCOPES)[keyof typeof SERVICE_SCOPES];
 

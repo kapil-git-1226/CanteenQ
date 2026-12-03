@@ -34,6 +34,8 @@ const flagsSchema = new Schema<SagaFlags>(
     inventoryConfirmed: { type: Boolean, required: true, default: false },
     slotReleased: { type: Boolean, required: true, default: false },
     inventoryReleased: { type: Boolean, required: true, default: false },
+    online: { type: Boolean, default: false },
+    paymentCaptured: { type: Boolean, default: false },
   },
   { _id: false },
 );
@@ -50,7 +52,7 @@ const sagaSchema = new Schema<SagaRecord>(
     step: {
       type: String,
       required: true,
-      enum: ['RESERVE_SLOT', 'RESERVE_STOCK', 'CONFIRM', 'RELEASE', 'DONE'],
+      enum: ['RESERVE_SLOT', 'RESERVE_STOCK', 'PAYMENT', 'CONFIRM', 'RELEASE', 'DONE'],
     },
     flags: { type: flagsSchema, required: true },
     failureReason: { type: String, default: null },

@@ -15,13 +15,18 @@ import { ORDER_FAILURE_REASONS, type OrderFailureReason } from '@canteenq/contra
  */
 export type SagaKind = 'checkout' | 'cancel';
 export type SagaState = 'RUNNING' | 'COMPENSATING' | 'COMPLETED' | 'FAILED' | 'NEEDS_REVIEW';
-export type SagaStep = 'RESERVE_SLOT' | 'RESERVE_STOCK' | 'CONFIRM' | 'RELEASE' | 'DONE';
+export type SagaStep =
+  'RESERVE_SLOT' | 'RESERVE_STOCK' | 'PAYMENT' | 'CONFIRM' | 'RELEASE' | 'DONE';
 
 export interface SagaFlags {
   slotConfirmed: boolean;
   inventoryConfirmed: boolean;
   slotReleased: boolean;
   inventoryReleased: boolean;
+  /** An online order: after the stock is held the saga waits for a verified captured payment. */
+  online?: boolean;
+  /** A verified capture was seen, so any compensation must also refund it. */
+  paymentCaptured?: boolean;
 }
 
 export interface SagaView {
@@ -38,7 +43,9 @@ export type SagaCommand =
   | 'slot.confirm'
   | 'inventory.confirm'
   | 'slot.release'
-  | 'inventory.release';
+  | 'inventory.release'
+  | 'payment.initiate'
+  | 'payment.refund';
 
 export interface PricedItem {
   menuItemId: string;
@@ -57,14 +64,20 @@ export type SagaReply =
   | { type: 'inventory.confirmed' }
   | { type: 'inventory.released' }
   | { type: 'inventory.expired' }
-  | { type: 'inventory.reservation_failed'; reasonCode: string };
+  | { type: 'inventory.reservation_failed'; reasonCode: string }
+  | { type: 'payment.initiated' }
+  | { type: 'payment.captured' }
+  | { type: 'payment.failed' }
+  | { type: 'payment.unknown' };
 
 export type SagaEffect =
   | { kind: 'BEGIN_COMPENSATION'; reason: OrderFailureReason }
   | { kind: 'PRICE'; items: PricedItem[]; totalPaise: number }
   | { kind: 'PLACE' }
   | { kind: 'FAIL'; reason: OrderFailureReason }
-  | { kind: 'CANCELLED' };
+  | { kind: 'CANCELLED' }
+  /** Record how the customer's payment stands on the order (no status change, no version bump). */
+  | { kind: 'PAYMENT_STATUS'; status: string };
 
 export interface Transition {
   saga: SagaView;
@@ -81,12 +94,12 @@ export const initialFlags = (): SagaFlags => ({
   inventoryReleased: false,
 });
 
-export function newCheckoutSaga(): SagaView {
+export function newCheckoutSaga(online = false): SagaView {
   return {
     kind: 'checkout',
     state: 'RUNNING',
     step: 'RESERVE_SLOT',
-    flags: initialFlags(),
+    flags: { ...initialFlags(), online, paymentCaptured: false },
     failureReason: null,
   };
 }
@@ -127,8 +140,19 @@ export function beginCompensation(saga: SagaView, reason: OrderFailureReason): T
       failureReason: reason,
       flags: { ...saga.flags, slotReleased: false, inventoryReleased: false },
     },
-    commands: ['slot.release', 'inventory.release'],
-    effects: [{ kind: 'BEGIN_COMPENSATION', reason }],
+    // Money already taken goes back as part of the same decision; the refund is tracked by the
+    // payment service and does not hold the checkout open.
+    commands: [
+      'slot.release',
+      'inventory.release',
+      ...(saga.flags.paymentCaptured ? (['payment.refund'] as const) : []),
+    ],
+    effects: [
+      { kind: 'BEGIN_COMPENSATION', reason },
+      ...(saga.flags.paymentCaptured
+        ? ([{ kind: 'PAYMENT_STATUS', status: 'REFUND_PENDING' }] as const)
+        : []),
+    ],
     changed: true,
   };
 }
@@ -151,6 +175,16 @@ function finishCompensation(saga: SagaView): Transition {
 }
 
 function onCompensationReply(saga: SagaView, reply: SagaReply): Transition {
+  // A payment captured after compensation began (a late capture) is refunded, never rebooked.
+  if (reply.type === 'payment.captured' && saga.kind === 'checkout') {
+    if (saga.flags.paymentCaptured) return ignored(saga);
+    return {
+      saga: { ...saga, flags: { ...saga.flags, paymentCaptured: true } },
+      commands: ['payment.refund'],
+      effects: [{ kind: 'PAYMENT_STATUS', status: 'REFUND_PENDING' }],
+      changed: true,
+    };
+  }
   if (reply.type !== 'slot.released' && reply.type !== 'inventory.released') return ignored(saga);
   const flags: SagaFlags = {
     ...saga.flags,
@@ -182,10 +216,48 @@ function onRunningReply(saga: SagaView, reply: SagaReply): Transition {
 
     case 'inventory.reserved':
       if (step !== 'RESERVE_STOCK') return ignored(saga);
+      // An online order is confirmed only after a verified capture; a counter order goes straight on.
+      if (flags.online) {
+        return {
+          saga: { ...saga, step: 'PAYMENT' },
+          commands: ['payment.initiate'],
+          effects: [{ kind: 'PRICE', items: reply.items, totalPaise: reply.totalPaise }],
+          changed: true,
+        };
+      }
       return {
         saga: { ...saga, step: 'CONFIRM' },
         commands: ['slot.confirm', 'inventory.confirm'],
         effects: [{ kind: 'PRICE', items: reply.items, totalPaise: reply.totalPaise }],
+        changed: true,
+      };
+
+    case 'payment.initiated':
+    case 'payment.failed':
+    case 'payment.unknown': {
+      // Informational while waiting for payment: show the customer where it stands. A failed
+      // attempt can be retried until the deadline, so the saga keeps waiting.
+      if (step !== 'PAYMENT') return ignored(saga);
+      const status =
+        reply.type === 'payment.initiated'
+          ? 'PENDING'
+          : reply.type === 'payment.failed'
+            ? 'FAILED'
+            : 'UNKNOWN';
+      return {
+        saga,
+        commands: [],
+        effects: [{ kind: 'PAYMENT_STATUS', status }],
+        changed: true,
+      };
+    }
+
+    case 'payment.captured':
+      if (step !== 'PAYMENT') return ignored(saga);
+      return {
+        saga: { ...saga, step: 'CONFIRM', flags: { ...flags, paymentCaptured: true } },
+        commands: ['slot.confirm', 'inventory.confirm'],
+        effects: [{ kind: 'PAYMENT_STATUS', status: 'CAPTURED' }],
         changed: true,
       };
 
@@ -264,6 +336,9 @@ export function commandsToResend(saga: SagaView): SagaCommand[] {
         return ['slot.reserve'];
       case 'RESERVE_STOCK':
         return ['inventory.reserve'];
+      case 'PAYMENT':
+        // Idempotent: the payment service answers a repeat with the attempt's current state.
+        return ['payment.initiate'];
       case 'CONFIRM':
         return [
           ...(saga.flags.slotConfirmed ? [] : (['slot.confirm'] as const)),

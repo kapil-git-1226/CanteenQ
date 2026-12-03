@@ -74,6 +74,13 @@ for (const svc of Object.keys(MONGO_SERVICES)) {
 ensure('DEMO_PASSWORD', () => `Cq${secret(6)}Aa1`);
 // Phase 4: pickup codes are derived from this secret, so it must stay stable once orders exist.
 ensure('PICKUP_CODE_SECRET', () => secret(32));
+// Phase 7: the HMAC secret for provider webhooks, and the payment provider switch. `mock` needs no
+// account. To use Razorpay test mode, set PAYMENT_PROVIDER=razorpay and fill in the two keys below
+// by hand; they are never generated or committed.
+ensure('PAYMENT_WEBHOOK_SECRET', () => secret(24));
+ensure('PAYMENT_PROVIDER', 'mock');
+ensure('RAZORPAY_KEY_ID', '');
+ensure('RAZORPAY_KEY_SECRET', '');
 ensure('RATE_LIMIT_AUTH_LIMIT', '40');
 ensure('BCRYPT_COST', '12');
 ensure('RABBITMQ_VHOST', VHOST);
