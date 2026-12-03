@@ -23,6 +23,11 @@ export interface BaseAppOptions {
   parseJson?: boolean;
   /** Express `trust proxy` setting. Leave unset unless behind a known reverse proxy. */
   trustProxy?: boolean | number | string;
+  /**
+   * Reliability counters and gauges, served as JSON at `/health/metrics`. The gateway proxies only
+   * routes listed in its table, so this is reachable on the private network, never from outside.
+   */
+  metrics?: () => unknown;
 }
 
 /**
@@ -54,6 +59,8 @@ export function createBaseApp(options: BaseAppOptions): Express {
   }
   if (options.parseJson !== false) app.use(express.json({ limit: options.jsonLimit ?? '100kb' }));
   app.use(createHealthRouter(options.service, options.checks ?? [], options.lifecycle));
+  const metrics = options.metrics;
+  if (metrics) app.get('/health/metrics', (_req, res) => res.json(metrics()));
   return app;
 }
 

@@ -5,7 +5,7 @@ import {
   mongoReadinessCheck,
   type ReadinessCheck,
 } from '@canteenq/http-common';
-import { BrokerConnection, OutboxRelay, declareTopology } from '@canteenq/messaging';
+import { BrokerConnection, OutboxRelay, declareTopology, metrics } from '@canteenq/messaging';
 import { buildApp } from './app.js';
 import { buildCatalogConfig, loadCatalogKeys } from './config/context.js';
 import { disconnectMongo, initDb } from './config/db.js';
@@ -69,6 +69,7 @@ const app = buildApp({
   checks,
   lifecycle,
   ctx: { config: buildCatalogConfig(env, SERVICE_NAME), keys },
+  metrics: () => metrics.snapshot(),
 });
 
 // Listen first so /health/live answers while dependencies connect; /health/ready stays 503

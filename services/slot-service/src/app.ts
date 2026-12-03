@@ -18,6 +18,8 @@ export interface AppDeps {
   ctx: SlotContext;
   /** Pre-built service graph, so the server's consumers and workers share the HTTP routes' wiring. */
   services?: SlotServices;
+  /** Reliability counters for `/health/metrics` (private network only). */
+  metrics?: () => unknown;
 }
 
 /**
@@ -30,6 +32,7 @@ export function buildApp(deps: AppDeps): Express {
     logger: deps.logger,
     checks: deps.checks,
     lifecycle: deps.lifecycle,
+    ...(deps.metrics ? { metrics: deps.metrics } : {}),
   });
   const { publicRouter, internalRouter } = createSlotModule(deps.ctx, deps.logger, deps.services);
   app.use(publicRouter);

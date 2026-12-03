@@ -49,6 +49,7 @@ jobs:
           docker compose run --rm mongo-init
       - run: npm run test:integration
       - run: npm run test:concurrency
+      - run: npm run test:faults
       - name: Diagnostics on failure
         if: failure()
         run: bash scripts/ci-diagnostics.sh mongodb rabbitmq mongo-init

@@ -1,13 +1,30 @@
 # CanteenQ
 
 Campus canteen preorder platform, built as a microservices monorepo. `planning.md` is the single
-source of truth. This repository is at **Phase 4 (orders and checkout saga)** on top of Phase 3
+source of truth. This repository is at **Phase 5 (messaging and recovery hardening)** on top of
+Phase 4 (orders and checkout saga), Phase 3
 (slot service), Phase 2 (catalog and inventory), Phase 1 (gateway and auth) and the Phase 0
 skeleton. A student can fill a cart, pick a window and place a pay-at-counter order. The kitchen
 board, QR scan and online payment come in later phases.
 
 > Microservices add latency and operational weight, and a single campus does not need them. They are
 > a deliberate learning goal. See `docs/adr/`.
+
+## What Phase 5 adds
+
+- **Audited DLQ replay:** `npm run dlq -- depth | list <queue> | replay <queue> --actor <who> [--id <messageId>]`.
+  Replays keep the original message id and write an audit document to the owning service's
+  `dlqAudit` collection. Run `npm run build:packages` first.
+- **Backlog admission:** while commands cannot be sent, the order service accepts checkouts as pending
+  up to `OUTBOX_MAX_PENDING` / `OUTBOX_MAX_AGE_MS`, then answers 503. Retries of accepted orders are
+  still answered. The order service reports `degraded` (not `down`) when only the broker is down.
+- **Visibility:** retry jitter, reliability counters and gauges at `GET /health/metrics` (private
+  network), a saga watchdog that logs `ALERT:` for stale or `NEEDS_REVIEW` sagas.
+- **Fault tests:** `npm run test:faults` (in process, needs the service containers stopped, like the
+  integration suite) and `npm run test:faults:stack` (kills and stops real containers and the broker;
+  disposable environments only; also a scheduled/manual workflow, `faults.yml`).
+- Runbooks: `docs/runbooks/` (`dlq-replay`, `stuck-saga`, `broker-outage`). Design record:
+  `docs/adr/0010-messaging-reliability-and-recovery.md`.
 
 ## What Phase 4 adds
 
@@ -248,6 +265,8 @@ npm run test:concurrency    # same infrastructure: parallel transactions against
 npm run test:persistence    # restarts mongodb and rabbitmq, verifies data survived
 npm run test:stack          # live stack: see "Stack tests" above
 npm run test:e2e            # live stack, seeded: checkout saga across the real services
+npm run test:faults         # in-process fault injection (same infrastructure and container rule)
+npm run test:faults:stack   # live stack: kills/stops services and RabbitMQ. Disposable environments only
 ```
 
 `npm run test:integration` also covers the auth service, the gateway and the catalog service against
@@ -265,7 +284,7 @@ catalog-service slot-service order-service` afterwards. CI starts only `mongodb`
 - `catalog-broker-restart.test.ts` stops and starts the real `rabbitmq` container with
   `docker compose` (it always starts it again). Other running services reconnect on their own.
 
-Scripts from planning.md section 3 that do not exist yet (`test:faults`, `test:load`) are added in the phase that implements them. They are
+Scripts from planning.md section 3 that do not exist yet (`test:load`) are added in the phase that implements them. They are
 intentionally not stubbed.
 
 ### Infrastructure bootstrap order

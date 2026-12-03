@@ -1,0 +1,38 @@
+name: Fault injection (live stack)
+
+# Kills and stops real containers (order service, catalog, slot, RabbitMQ) while orders are in
+# flight. Run on demand, weekly, and before a release (planning.md section 12), not on every push.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  faults:
+    name: Faults against the full Compose stack
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run env:init
+      - run: npm run build:packages
+      - name: Build and start the stack
+        run: docker compose up -d --build --wait
+      - name: Seed demo accounts
+        run: npm run seed:demo
+      - name: Fault tests (kill, stop and restart services and the broker)
+        run: npm run test:faults:stack
+      - name: Diagnostics on failure
+        if: failure()
+        run: bash scripts/ci-diagnostics.sh rabbitmq mongodb auth-service api-gateway catalog-service slot-service order-service
+      - name: Tear down
+        if: always()
+        run: docker compose down -v

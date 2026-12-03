@@ -39,6 +39,7 @@ export class CheckoutService {
     private readonly slots: SlotSource,
     private readonly tuning: CheckoutTuning,
     private readonly clock: () => Date = () => new Date(),
+    private readonly admission?: { admit: () => Promise<void> },
   ) {}
 
   /**
@@ -68,6 +69,9 @@ export class CheckoutService {
         reason: 'ONLINE_PAYMENT_NOT_ENABLED',
       });
     }
+
+    // Refuse new work while earlier commands cannot be sent (broker down, relay behind).
+    await this.admission?.admit();
 
     const now = this.clock();
     const slot = await this.lookUpSlot(request, requestId);

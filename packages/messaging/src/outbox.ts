@@ -1,8 +1,9 @@
-import type { Message } from '@canteenq/contracts';
+import { EXCHANGES, type Message } from '@canteenq/contracts';
 import type { Logger } from '@canteenq/logger';
 import type { ClientSession, Collection, Db } from 'mongodb';
 import type { BrokerConnection } from './connection.js';
-import { publishConfirmed } from './publisher.js';
+import { metrics } from './metrics.js';
+import { UnroutableMessageError, publishConfirmed } from './publisher.js';
 
 export interface OutboxRecord {
   eventId: string;
@@ -135,6 +136,17 @@ export async function pendingCount(c: Collection<OutboxRecord>): Promise<number>
   return c.countDocuments({ state: 'PENDING' });
 }
 
+/** Refresh the backlog gauges (pending count and oldest pending age in seconds). */
+export async function recordOutboxGauges(
+  c: Collection<OutboxRecord>,
+  now: Date = new Date(),
+): Promise<{ pending: number; oldestAgeMs: number }> {
+  const [pending, oldestAgeMs] = await Promise.all([pendingCount(c), oldestPendingAgeMs(c, now)]);
+  metrics.set('outbox_pending', pending);
+  metrics.set('outbox_oldest_pending_age_seconds', Math.round(oldestAgeMs / 1000));
+  return { pending, oldestAgeMs };
+}
+
 export interface RelayOptions {
   collection: Collection<OutboxRecord>;
   connection: BrokerConnection;
@@ -190,13 +202,38 @@ export class OutboxRelay {
             routingKey: rec.routingKey,
           });
           if (await markPublished(this.o.collection, rec, new Date())) published++;
+          metrics.inc('outbox_published_total');
         } catch (err) {
+          // A domain event nobody subscribes to yet (no notification or analytics queue exists
+          // until later phases) is a normal outcome, not a failure. Retrying it forever would
+          // pile up pending rows and trip backlog admission. Commands are different: an
+          // unroutable command means its owner is missing, so it stays pending and is retried.
+          if (err instanceof UnroutableMessageError && rec.exchange === EXCHANGES.events) {
+            metrics.inc('outbox_unrouted_events_total', { type: rec.type });
+            if (await markPublished(this.o.collection, rec, new Date())) published++;
+            continue;
+          }
+          metrics.inc('outbox_publish_failed_total');
           await markFailed(this.o.collection, rec, (err as Error).message, new Date());
         }
       }
+      await this.refreshGauges(now);
       return published;
     } finally {
       this.running = false;
+    }
+  }
+
+  private lastGaugeAt = 0;
+
+  /** Keep the backlog gauges fresh without querying on every tick. */
+  private async refreshGauges(now: Date): Promise<void> {
+    if (now.getTime() - this.lastGaugeAt < 5_000) return;
+    this.lastGaugeAt = now.getTime();
+    try {
+      await recordOutboxGauges(this.o.collection, now);
+    } catch {
+      /* gauges are best effort */
     }
   }
 

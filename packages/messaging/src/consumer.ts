@@ -2,6 +2,7 @@ import { EXCHANGES, RETRY_DELAYS_MS, parseMessage, type Message } from '@canteen
 import type { Logger } from '@canteenq/logger';
 import type { Channel, ConsumeMessage } from 'amqplib';
 import type { BrokerConnection } from './connection.js';
+import { metrics } from './metrics.js';
 import { retryQueueName } from './topology.js';
 
 export const RETRY_COUNT_HEADER = 'x-retry-count';
@@ -21,13 +22,22 @@ export function nextDisposition(retryCount: number): Disposition {
   return { action: 'retry', delayMs, nextCount: retryCount + 1 };
 }
 
+/**
+ * Spread retries so a burst of failures does not return in one wave. The result is between 80% and
+ * 100% of the ladder delay: never longer than the retry queue's own TTL, which stays the upper
+ * bound (per-message expiry can only shorten it).
+ */
+export function jitteredDelayMs(delayMs: number, random: () => number = Math.random): number {
+  return Math.max(1, Math.round(delayMs * (0.8 + 0.2 * random())));
+}
+
 function readRetryCount(msg: ConsumeMessage): number {
   const v = msg.properties.headers?.[RETRY_COUNT_HEADER];
   return typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : 0;
 }
 
 /** Publish on a confirm channel and wait for the broker confirm (needed before acking the original). */
-function confirmedPublish(
+export function confirmedPublish(
   channel: Channel & {
     publish: (e: string, k: string, c: Buffer, o: object, cb: (err: unknown) => void) => boolean;
   },
@@ -76,15 +86,24 @@ export async function startConsumer(
   await channel.prefetch(options.prefetch ?? 10);
   const log = options.logger;
 
-  const route = async (msg: ConsumeMessage, exchange: string, key: string, count: number) => {
+  const route = async (
+    msg: ConsumeMessage,
+    exchange: string,
+    key: string,
+    count: number,
+    expirationMs?: number,
+  ) => {
     await confirmedPublish(channel as never, exchange, key, msg.content, {
       contentType: msg.properties.contentType,
       messageId: msg.properties.messageId,
       type: msg.properties.type,
       correlationId: msg.properties.correlationId,
       headers: { ...msg.properties.headers, [RETRY_COUNT_HEADER]: count },
+      ...(expirationMs === undefined ? {} : { expiration: String(expirationMs) }),
     });
   };
+  const tally = (result: string) =>
+    metrics.inc('messaging_consumed_total', { queue: options.queue, result });
 
   const { consumerTag } = await channel.consume(options.queue, (msg) => {
     if (!msg) return;
@@ -101,6 +120,7 @@ export async function startConsumer(
         try {
           await route(msg, EXCHANGES.dlx, options.queue, count);
           channel.ack(msg);
+          tally('invalid_dead_letter');
         } catch {
           safeNack(channel, msg);
         }
@@ -109,6 +129,7 @@ export async function startConsumer(
       try {
         await options.handler(parsed, msg);
         channel.ack(msg);
+        tally('ok');
       } catch (err) {
         const d = nextDisposition(count);
         log.warn(
@@ -128,12 +149,16 @@ export async function startConsumer(
               EXCHANGES.retry,
               retryQueueName(options.queue, d.delayMs),
               d.nextCount,
+              jitteredDelayMs(d.delayMs),
             );
+            tally('retry');
           } else {
             await route(msg, EXCHANGES.dlx, options.queue, count);
+            tally('dead_letter');
           }
           channel.ack(msg);
         } catch {
+          tally('requeued');
           // Could not durably reroute: requeue so the message is not lost.
           safeNack(channel, msg);
         }

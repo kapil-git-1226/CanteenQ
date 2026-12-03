@@ -142,7 +142,9 @@ describe('outbox -> broker -> consumer inbox (at-least-once, effectively once)',
     const db = mongo.db(dbNameOf('order'));
     const outbox = outboxCollection(db, `pipe_outbox_${run}`);
     const msg = smokeMessage('unroutable');
-    await enqueueOutbox(outbox, msg, { exchange: EXCHANGES.events, routingKey: `nobody.${run}` });
+    // A command nobody owns is a failure that must be retried. (An unroutable *event* is not: the
+    // relay marks it sent because no consumer has subscribed yet. See the fault-injection suite.)
+    await enqueueOutbox(outbox, msg, { exchange: EXCHANGES.commands, routingKey: `nobody.${run}` });
     const relay = new OutboxRelay({ collection: outbox, connection: conn, logger });
     expect(await relay.tick()).toBe(0);
     const rec = await outbox.findOne({ eventId: msg.messageId });

@@ -20,6 +20,14 @@ describe('order-service env', () => {
     expect(env.SAGA_MAX_ATTEMPTS).toBe(8);
   });
 
+  it('defaults the backlog admission and stale-saga limits', () => {
+    const env = loadEnv({ ...base, NODE_ENV: 'test' });
+    expect(env.OUTBOX_MAX_PENDING).toBe(2_000);
+    expect(env.OUTBOX_MAX_AGE_MS).toBe(120_000);
+    expect(env.SAGA_STALE_MS).toBe(900_000);
+    expect(() => loadEnv({ ...base, OUTBOX_MAX_PENDING: '0' })).toThrow(/OUTBOX_MAX_PENDING/);
+  });
+
   it('rejects an invalid LOG_LEVEL', () => {
     expect(() => loadEnv({ ...base, LOG_LEVEL: 'loud' })).toThrow(/LOG_LEVEL/);
   });

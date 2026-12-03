@@ -96,6 +96,36 @@ export class SagaRepository {
   }
 
   /**
+   * What an operator should be told about: sagas still active long after a checkout deadline
+   * should have ended them, and sagas that gave up (`NEEDS_REVIEW`).
+   */
+  async healthCounts(
+    now: Date,
+    staleMs: number,
+  ): Promise<{ active: number; stale: number; needsReview: number; oldestActiveAgeMs: number }> {
+    const cutoff = new Date(now.getTime() - staleMs);
+    const [active, stale, needsReview, oldest] = await Promise.all([
+      SagaModel.countDocuments({ state: { $in: ['RUNNING', 'COMPENSATING'] } }),
+      SagaModel.countDocuments({
+        state: { $in: ['RUNNING', 'COMPENSATING'] },
+        createdAt: { $lt: cutoff },
+      }),
+      SagaModel.countDocuments({ state: 'NEEDS_REVIEW' }),
+      SagaModel.findOne({ state: { $in: ['RUNNING', 'COMPENSATING'] } })
+        .sort({ createdAt: 1 })
+        .select({ createdAt: 1 })
+        .lean<{ createdAt: Date }>()
+        .exec(),
+    ]);
+    return {
+      active,
+      stale,
+      needsReview,
+      oldestActiveAgeMs: oldest ? Math.max(0, now.getTime() - oldest.createdAt.getTime()) : 0,
+    };
+  }
+
+  /**
    * Claim one saga whose next attempt is due. The lease keeps two workers from re-sending the same
    * step; it is not exclusivity on its own, because every state change still goes through the
    * `stepVersion` compare-and-set in `save`.

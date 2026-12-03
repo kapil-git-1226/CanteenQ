@@ -79,6 +79,11 @@ export async function makeOrderHarness(
       sagaMaxAttempts: 3,
       sagaPollIntervalMs: 1_000,
       sagaBatchSize: 50,
+      // Generous by default: tests leave outbox rows unrelayed on purpose. Fault tests lower these.
+      outboxMaxPending: 1_000_000,
+      outboxMaxAgeMs: 3_600_000_000,
+      sagaStaleMs: 900_000,
+      sagaWatchdogIntervalMs: 30_000,
       ...opts.overrides,
     },
     keys: { accessPublic: await importPublicKey(pem(access.publicKey, 'spki')) },

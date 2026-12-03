@@ -15,6 +15,8 @@ export interface AppDeps {
   checks: ReadinessCheck[];
   lifecycle?: Lifecycle;
   ctx: CatalogContext;
+  /** Reliability counters for `/health/metrics` (private network only). */
+  metrics?: () => unknown;
 }
 
 /**
@@ -27,6 +29,7 @@ export function buildApp(deps: AppDeps): Express {
     logger: deps.logger,
     checks: deps.checks,
     lifecycle: deps.lifecycle,
+    ...(deps.metrics ? { metrics: deps.metrics } : {}),
   });
   const { publicRouter, internalRouter } = createCatalogModule(deps.ctx);
   app.use(publicRouter);

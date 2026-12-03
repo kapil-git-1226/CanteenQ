@@ -13,6 +13,15 @@ const envSchema = baseEnvSchema.extend({
   /** Secret from which each order's pickup code is derived. Never logged, never in events. */
   PICKUP_CODE_SECRET: z.string().min(32),
   OUTBOX_RELAY_INTERVAL_MS: z.coerce.number().int().min(100).max(60_000).default(500),
+  /**
+   * Backlog admission (planning.md section 6): while the broker is unreachable, checkouts are still
+   * accepted as pending only until this many events, or events this old, are waiting to be sent.
+   */
+  OUTBOX_MAX_PENDING: z.coerce.number().int().min(1).max(1_000_000).default(2_000),
+  OUTBOX_MAX_AGE_MS: z.coerce.number().int().min(1_000).max(3_600_000).default(120_000),
+  /** A saga still active this long after it started is reported as stale (deadline is 10 min). */
+  SAGA_STALE_MS: z.coerce.number().int().min(1_000).max(86_400_000).default(900_000),
+  SAGA_WATCHDOG_INTERVAL_MS: z.coerce.number().int().min(1_000).max(600_000).default(30_000),
   /** Longest a checkout may take before its holds are released (planning.md section 5: 10 min). */
   CHECKOUT_DEADLINE_MS: z.coerce.number().int().min(10_000).max(3_600_000).default(600_000),
   /** A checkout needs at least this long before the slot closes, or it is refused up front. */

@@ -359,7 +359,8 @@ describe('stock adjustment invariant', () => {
 
   it('rejects lowering the limit below what is already held or allocated', async () => {
     const adminAuth = await h.bearer('admin');
-    const today = new Date().toISOString().slice(0, 10);
+    // The service date is the date in Asia/Kolkata, which differs from the UTC date for 5.5 hours.
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
     await InventoryModel.updateOne(
       { outletId: O4, menuItemId: itemId, serviceDate: today },
       { $set: { held: 15, available: 5 } },

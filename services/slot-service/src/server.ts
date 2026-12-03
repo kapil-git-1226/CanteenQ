@@ -5,7 +5,7 @@ import {
   mongoReadinessCheck,
   type ReadinessCheck,
 } from '@canteenq/http-common';
-import { BrokerConnection, OutboxRelay, declareTopology } from '@canteenq/messaging';
+import { BrokerConnection, OutboxRelay, declareTopology, metrics } from '@canteenq/messaging';
 import { buildApp } from './app.js';
 import { loadSlotContext } from './config/context.js';
 import { disconnectMongo, initDb } from './config/db.js';
@@ -69,7 +69,14 @@ const checks: ReadinessCheck[] = [
 
 // Listen first so /health/live answers while dependencies connect; /health/ready stays 503
 // until they are usable, and keeps reporting runtime outages afterwards.
-const app = buildApp({ logger, checks, lifecycle, ctx, services });
+const app = buildApp({
+  logger,
+  checks,
+  lifecycle,
+  ctx,
+  services,
+  metrics: () => metrics.snapshot(),
+});
 const server = app.listen(env.PORT, () =>
   logger.info({ port: env.PORT }, 'slot-service listening'),
 );

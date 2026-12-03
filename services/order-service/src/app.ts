@@ -18,6 +18,8 @@ export interface AppDeps {
   ctx: OrderContext;
   /** Pre-built service graph, so the server's consumer and worker share the routes' wiring. */
   services?: OrderServices;
+  /** Reliability counters for `/health/metrics` (private network only). */
+  metrics?: () => unknown;
 }
 
 /**
@@ -30,6 +32,7 @@ export function buildApp(deps: AppDeps): Express {
     logger: deps.logger,
     checks: deps.checks,
     lifecycle: deps.lifecycle,
+    ...(deps.metrics ? { metrics: deps.metrics } : {}),
   });
   app.use(createOrderModule(deps.ctx, deps.services).publicRouter);
   return finalizeApp(app);

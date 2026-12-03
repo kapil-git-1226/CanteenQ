@@ -1,4 +1,5 @@
 import type { ClientSession, Collection, Db, MongoClient } from 'mongodb';
+import { metrics } from './metrics.js';
 
 export interface InboxRecord {
   consumerName: string;
@@ -38,6 +39,7 @@ export async function processOnce<T>(
   work: (session: ClientSession) => Promise<T>,
 ): Promise<InboxOutcome<T>> {
   if (await inbox.findOne({ consumerName, messageId }, { projection: { _id: 1 } })) {
+    metrics.inc('inbox_duplicates_total', { consumer: consumerName });
     return { duplicate: true };
   }
   const session = client.startSession();
@@ -52,7 +54,10 @@ export async function processOnce<T>(
     });
     return { duplicate: false, value };
   } catch (err) {
-    if (isDuplicateKey(err)) return { duplicate: true };
+    if (isDuplicateKey(err)) {
+      metrics.inc('inbox_duplicates_total', { consumer: consumerName });
+      return { duplicate: true };
+    }
     throw err;
   } finally {
     await session.endSession();

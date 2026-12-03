@@ -15,6 +15,10 @@ export interface OrderConfig {
   sagaMaxAttempts: number;
   sagaPollIntervalMs: number;
   sagaBatchSize: number;
+  outboxMaxPending: number;
+  outboxMaxAgeMs: number;
+  sagaStaleMs: number;
+  sagaWatchdogIntervalMs: number;
 }
 
 export interface OrderKeys {
@@ -42,6 +46,10 @@ export function buildOrderConfig(env: Env, serviceName: string = SERVICE_NAME): 
     sagaMaxAttempts: env.SAGA_MAX_ATTEMPTS,
     sagaPollIntervalMs: env.SAGA_POLL_INTERVAL_MS,
     sagaBatchSize: env.SAGA_BATCH_SIZE,
+    outboxMaxPending: env.OUTBOX_MAX_PENDING,
+    outboxMaxAgeMs: env.OUTBOX_MAX_AGE_MS,
+    sagaStaleMs: env.SAGA_STALE_MS,
+    sagaWatchdogIntervalMs: env.SAGA_WATCHDOG_INTERVAL_MS,
   };
 }
 

@@ -106,7 +106,8 @@ describe('broker publish / consume / ack / retry / DLQ', () => {
       20_000,
     );
     expect(got.retryCount).toBe(1);
-    expect(Date.now() - started).toBeGreaterThanOrEqual(900);
+    // The 1s step is jittered to 80% to 100%, so at least 800ms (less a little timer slack).
+    expect(Date.now() - started).toBeGreaterThanOrEqual(700);
   });
 
   it('an invalid contract is dead-lettered to the DLQ, not retried forever', async () => {

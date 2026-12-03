@@ -3,6 +3,7 @@ import { outboxCollection } from '../db/collections.js';
 import { CounterRepository } from '../repositories/counter.repository.js';
 import { OrderRepository } from '../repositories/order.repository.js';
 import { SagaRepository } from '../repositories/saga.repository.js';
+import { BacklogGuard } from './backlog-guard.js';
 import { CheckoutService } from './checkout.service.js';
 import { OrderEventsService } from './events.service.js';
 import { SagaService } from './saga.service.js';
@@ -25,6 +26,11 @@ export function createOrderServices(ctx: OrderContext, clock: () => Date = () =>
       sagaStepTimeoutMs: config.sagaStepTimeoutMs,
     },
     clock,
+    // Real time on purpose: outbox rows are stamped with the wall clock, not the injected one.
+    new BacklogGuard(outboxCollection(), {
+      maxPending: config.outboxMaxPending,
+      maxAgeMs: config.outboxMaxAgeMs,
+    }),
   );
   const saga = new SagaService(
     orders,

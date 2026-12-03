@@ -5,7 +5,7 @@ import {
   mongoReadinessCheck,
   type ReadinessCheck,
 } from '@canteenq/http-common';
-import { BrokerConnection, OutboxRelay, declareTopology } from '@canteenq/messaging';
+import { BrokerConnection, OutboxRelay, declareTopology, metrics } from '@canteenq/messaging';
 import { buildApp } from './app.js';
 import { loadOrderContext } from './config/context.js';
 import { disconnectMongo, initDb } from './config/db.js';
@@ -19,6 +19,7 @@ import {
 } from './events/consumers/saga-replies.consumer.js';
 import { createOrderServices } from './services/container.js';
 import { SagaRecoveryWorker } from './workers/saga-recovery.worker.js';
+import { SagaWatchdog } from './workers/saga-watchdog.worker.js';
 
 const env = loadEnv();
 const logger = buildLogger(env);
@@ -50,12 +51,21 @@ broker.onReady(async (conn) => {
 
 const checks: ReadinessCheck[] = [
   mongoReadinessCheck,
-  { name: 'rabbitmq', check: () => broker.check() },
+  // Optional: with the broker down the order service is `degraded`, not `down`. It can still accept
+  // checkouts as pending (the commands wait in the outbox), within the backlog limits.
+  { name: 'rabbitmq', check: () => broker.check(), optional: true },
 ];
 
 // Listen first so /health/live answers while dependencies connect; /health/ready stays 503
 // until they are usable, and keeps reporting runtime outages afterwards.
-const app = buildApp({ logger, checks, lifecycle, ctx, services });
+const app = buildApp({
+  logger,
+  checks,
+  lifecycle,
+  ctx,
+  services,
+  metrics: () => metrics.snapshot(),
+});
 const server = app.listen(env.PORT, () =>
   logger.info({ port: env.PORT }, 'order-service listening'),
 );
@@ -89,6 +99,16 @@ async function connectDependencies(): Promise<void> {
   );
   recovery.start();
   lifecycle.onShutdown('saga-recovery-worker', () => recovery.stop());
+
+  const watchdog = new SagaWatchdog(
+    services.sagas,
+    outboxCollection(),
+    logger,
+    env.SAGA_WATCHDOG_INTERVAL_MS,
+    env.SAGA_STALE_MS,
+  );
+  watchdog.start();
+  lifecycle.onShutdown('saga-watchdog', () => watchdog.stop());
 }
 
 connectDependencies().catch((err: unknown) => {
