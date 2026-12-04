@@ -1,15 +1,41 @@
 # CanteenQ
 
 Campus canteen preorder platform, built as a microservices monorepo. `planning.md` is the single
-source of truth. This repository is at **Phase 7 (test payments and reconciliation)** on top of
-Phase 6 (realtime kitchen and pickup), Phase 5 (messaging and recovery hardening), Phase 4 (orders
-and checkout saga), Phase 3 (slot service), Phase 2 (catalog and inventory), Phase 1 (gateway and
-auth) and the Phase 0 skeleton. A student can fill a cart, pick a window and pay at the counter or
-online (test mode), and the kitchen runs the order through to pickup. Analytics comes in a later
-phase.
+source of truth. This repository is at **Phase 8 (operational analytics)** on top of Phase 7
+(test payments and reconciliation), Phase 6 (realtime kitchen and pickup), Phase 5 (messaging and
+recovery hardening), Phase 4 (orders and checkout saga), Phase 3 (slot service), Phase 2 (catalog
+and inventory), Phase 1 (gateway and auth) and the Phase 0 skeleton. A student can fill a cart,
+pick a window and pay at the counter or online (test mode), the kitchen runs the order through to
+pickup, and the admin sees what happened.
 
 > Microservices add latency and operational weight, and a single campus does not need them. They are
 > a deliberate learning goal. See `docs/adr/`.
+
+## What Phase 8 adds
+
+- **Analytics service** (now in the core stack): builds facts from order, slot and payment events and
+  answers the admin's questions. It never reads another service's database.
+- **Admin dashboard** (`/admin/analytics`): orders, collected, net revenue, no-show rate, slot
+  utilization, physical wait; orders and revenue per day, peak hours (chart and weekday-by-hour
+  heatmap with a plain historical average), top items, wait trend, no-shows with a waste proxy.
+- **No invented numbers.** Revenue is money received minus refunds plus recorded counter payments,
+  never the gross value of orders. A physical wait is measured only for orders whose student
+  recorded an arrival, with the sample count, and shows "no data" when there are none. Waste is
+  labelled a proxy.
+- **Demo data is labelled.** `npm run seed:analytics` projects 30 days of deterministic synthetic
+  history through the same code as real events. The dashboard shows a banner when it is included
+  and can show real orders only.
+- **Freshness is shown:** when the last live event was applied and how long after it happened.
+- **Rebuild:** `npm run analytics:rebuild` re-reads each owner's paginated snapshots through the same
+  version-guarded writes (safe beside live traffic); `--reset` repairs drift.
+- Design record: `docs/adr/0013-event-driven-analytics.md`. Runbook: `docs/runbooks/analytics.md`.
+  Index measurements: `docs/performance.md`.
+
+```bash
+docker compose up -d --build        # analytics-service is part of the stack now
+npm run seed:analytics              # optional labelled demo history
+# sign in as admin@canteenq.local, open Analytics
+```
 
 ## What Phase 7 adds
 

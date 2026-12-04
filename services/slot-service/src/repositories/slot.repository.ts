@@ -23,6 +23,15 @@ export class SlotRepository {
       .exec();
   }
 
+  /** One page of slots in id order, for rebuilding the analytics projection. */
+  listSnapshotPage(after: string | null, limit: number): Promise<SlotRecord[]> {
+    return SlotModel.find(after && OBJECT_ID.test(after) ? { _id: { $gt: after } } : {})
+      .sort({ _id: 1 })
+      .limit(limit)
+      .lean<SlotRecord[]>()
+      .exec();
+  }
+
   listForDate(outletId: string, serviceDate: string): Promise<SlotRecord[]> {
     return SlotModel.find({ outletId, serviceDate })
       .sort({ startTime: 1 })

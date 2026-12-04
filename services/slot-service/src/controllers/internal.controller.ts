@@ -41,6 +41,30 @@ export class InternalController {
     res.json({ success: true, data: toSlotDto(slot, config, this.clock()) });
   };
 
+  /** A page of slot counters for rebuilding the analytics projection (`?after=<id>&limit=`). */
+  snapshots: RequestHandler = async (req, res) => {
+    const after = typeof req.query['after'] === 'string' ? req.query['after'] : null;
+    if (after !== null && !/^[0-9a-f]{24}$/i.test(after)) {
+      throw AppError.validation('invalid cursor');
+    }
+    const limit = Math.min(500, Math.max(1, Number(req.query['limit'] ?? 200) || 200));
+    const page = await this.slots.listSnapshotPage(after, limit);
+    res.json({
+      success: true,
+      data: page.map((s) => ({
+        slotId: s._id.toString(),
+        outletId: s.outletId,
+        serviceDate: s.serviceDate,
+        capacity: s.capacity,
+        held: s.held,
+        booked: s.booked,
+        status: s.status,
+        version: s.version,
+      })),
+      meta: { next: page.length === limit ? page[page.length - 1]!._id.toString() : null },
+    });
+  };
+
   reservation: RequestHandler = async (req, res) => {
     const { orderId } = orderIdParam.parse(req.params);
     const reservation = await this.reservations.findByOrderId(orderId);

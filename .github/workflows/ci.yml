@@ -87,7 +87,7 @@ jobs:
         run: npm run test:e2e
       - name: Diagnostics on failure
         if: failure()
-        run: bash scripts/ci-diagnostics.sh rabbitmq mongodb mongo-init auth-service api-gateway catalog-service slot-service order-service notification-service
+        run: bash scripts/ci-diagnostics.sh rabbitmq mongodb mongo-init auth-service api-gateway catalog-service slot-service order-service notification-service payment-service analytics-service
       - name: Tear down
         if: always()
         run: docker compose down -v

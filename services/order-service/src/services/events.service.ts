@@ -9,6 +9,36 @@ import type { SagaRecord } from '../models/saga.model.js';
 
 const PRODUCER = 'order-service';
 
+const iso = (d: Date | null | undefined): string | null => (d ? d.toISOString() : null);
+
+/**
+ * The sanitized, versioned picture of an order that leaves this service: in every lifecycle event
+ * and in the paginated snapshots the analytics rebuild reads. No pickup code, no credentials, no
+ * name. Keeping one builder means a rebuild and the live events can never disagree on shape.
+ */
+export function orderSnapshot(order: OrderRecord) {
+  return {
+    orderId: order._id.toString(),
+    userId: order.userId,
+    outletId: order.outletId,
+    slotId: order.slotId,
+    serviceDate: order.serviceDate,
+    status: order.status,
+    tokenNumber: order.tokenNumber,
+    totalPaise: order.totalPaise,
+    items: order.items,
+    failureReason: order.failureReason,
+    version: order.version,
+    slotStartsAt: iso(order.slotStartsAt),
+    slotEndsAt: iso(order.slotEndsAt),
+    paymentMethod: order.paymentMethod,
+    paymentStatus: order.paymentStatus,
+    createdAt: iso(order.createdAt),
+    checkInAt: iso(order.checkInAt),
+    history: (order.history ?? []).map((h) => ({ status: h.status, at: h.at.toISOString() })),
+  };
+}
+
 /**
  * Everything the order service sends leaves through the outbox, in the same transaction as the
  * state change that caused it. So a command exists if and only if the saga step that sends it was
@@ -105,19 +135,7 @@ export class OrderEventsService {
   ): Promise<void> {
     return enqueueOutbox(
       this.outbox,
-      this.envelope('event', type, order, {
-        orderId: order._id.toString(),
-        userId: order.userId,
-        outletId: order.outletId,
-        slotId: order.slotId,
-        serviceDate: order.serviceDate,
-        status: order.status,
-        tokenNumber: order.tokenNumber,
-        totalPaise: order.totalPaise,
-        items: order.items,
-        failureReason: order.failureReason,
-        version: order.version,
-      }),
+      this.envelope('event', type, order, orderSnapshot(order)),
       { exchange: EXCHANGES.events, routingKey: type },
       session,
     );

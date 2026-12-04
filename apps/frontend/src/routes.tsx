@@ -5,6 +5,7 @@ import { RoleShell } from './components/layout/RoleShell';
 import { RealtimeProvider } from './features/realtime/RealtimeProvider';
 import { ProtectedRoute, PublicOnlyRoute, RoleRedirect } from './features/auth/ProtectedRoute';
 import { AdminHomePage } from './pages/admin/AdminHomePage';
+import { AnalyticsPage } from './pages/admin/AnalyticsPage';
 import { MenuManagerPage } from './pages/admin/MenuManagerPage';
 import { SlotSettingsPage } from './pages/admin/SlotSettingsPage';
 import { DesignPage } from './pages/public/DesignPage';
@@ -97,6 +98,7 @@ export const appRoutes = (
       <Route path="/admin" element={<AdminHomePage />} />
       <Route path="/admin/menu" element={<MenuManagerPage />} />
       <Route path="/admin/slots" element={<SlotSettingsPage />} />
+      <Route path="/admin/analytics" element={<AnalyticsPage />} />
     </Route>
   </>
 );

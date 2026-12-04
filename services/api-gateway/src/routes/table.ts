@@ -5,7 +5,8 @@
 export type RouteMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
 export type RouteAuth = 'none' | 'bearer';
 export type RouteLimiter = 'auth' | 'general' | 'checkout' | 'pickup' | 'webhook';
-export type ServiceKey = 'auth' | 'catalog' | 'slot' | 'order' | 'payment' | 'notification';
+export type ServiceKey =
+  'auth' | 'catalog' | 'slot' | 'order' | 'payment' | 'notification' | 'analytics';
 
 export interface GatewayRoute {
   method: RouteMethod;
@@ -238,6 +239,16 @@ export const ROUTES: readonly GatewayRoute[] = [
     auth: 'none',
     limiter: 'webhook',
   },
+  // Admin analytics (Phase 8). The analytics service checks the admin role itself.
+  ...['overview', 'peak-hours', 'top-items', 'wait-times', 'no-shows', 'status'].map(
+    (name): GatewayRoute => ({
+      method: 'get',
+      path: `/api/v1/admin/analytics/${name}`,
+      service: 'analytics',
+      auth: 'bearer',
+      limiter: 'general',
+    }),
+  ),
   // The public token screen: token numbers only, no sign-in.
   {
     method: 'get',

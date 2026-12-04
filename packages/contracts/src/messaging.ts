@@ -358,7 +358,18 @@ const orderSnapshotPayload = z.object({
   ),
   failureReason: z.string().nullish(),
   version: z.number().int().nonnegative(),
+  // Additive optional fields (still v1): what the analytics projection needs, with no PII.
+  slotStartsAt: isoInstant.nullish(),
+  slotEndsAt: isoInstant.nullish(),
+  paymentMethod: z.enum(['PAY_AT_COUNTER', 'ONLINE']).nullish(),
+  paymentStatus: z.string().nullish(),
+  createdAt: isoInstant.nullish(),
+  checkInAt: isoInstant.nullish(),
+  /** Status changes with their instants; the first entry per status is when it was first reached. */
+  history: z.array(z.object({ status: z.string(), at: isoInstant })).nullish(),
 });
+export const orderSnapshotSchema = orderSnapshotPayload;
+export type OrderSnapshot = z.infer<typeof orderSnapshotPayload>;
 
 /** Order lifecycle events. Sanitized snapshots only: no pickup code, no credentials. */
 export const orderConfirmedEventSchema = z.object({
@@ -460,6 +471,8 @@ export const paymentCapturedEventSchema = z.object({
     attemptNo: z.number().int().positive(),
     amountPaise: z.number().int().positive(),
     state: z.literal('CAPTURED'),
+    /** Additive: lets analytics attribute revenue to an outlet without calling the owner. */
+    outletId: z.string().nullish(),
   }),
 });
 
@@ -512,6 +525,14 @@ export const paymentRefundFailedEventSchema = z.object({
     message: z.string().max(300),
   }),
 });
+
+/** Everything the analytics projection is bound to on `analytics.events.v1`. */
+export const ANALYTICS_EVENT_KEYS = [
+  ...ORDER_EVENT_TYPES,
+  'slot.updated',
+  'payment.captured',
+  'payment.refunded',
+] as const;
 
 /** Payment events the order service reacts to. Bound to `order.events.v1` by routing key. */
 export const PAYMENT_EVENT_TYPES = [

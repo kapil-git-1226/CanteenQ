@@ -38,6 +38,7 @@ const app = buildApp({
     order: env.ORDER_URL,
     payment: env.PAYMENT_URL,
     notification: env.NOTIFICATION_URL,
+    analytics: env.ANALYTICS_URL,
   },
   verifyAccessToken: createAccessTokenVerifier({
     publicKey,

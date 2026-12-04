@@ -48,6 +48,11 @@ export function createSlotModule(
   });
   internalRouter.get('/internal/slots/:id', internalAuth, internal.slot);
   internalRouter.get('/internal/reservations/:orderId', internalAuth, internal.reservation);
+  const snapshotAuth = requireServiceAuth(SERVICE_SCOPES.snapshotRead, {
+    callerKeys: keys.callerKeys,
+    audience: config.serviceName,
+  });
+  internalRouter.get('/internal/snapshots/slots', snapshotAuth, internal.snapshots);
 
   return { publicRouter, internalRouter, services };
 }

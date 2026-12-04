@@ -31,6 +31,8 @@ export const SERVICE_SCOPES = {
   orderAccess: 'order:access',
   /** An order's authoritative amount and checkout state, for the payment service. */
   orderCheckout: 'order:checkout',
+  /** Paginated, versioned snapshots of an owner's records, for rebuilding the analytics projection. */
+  snapshotRead: 'snapshot:read',
 } as const;
 export type ServiceScope = (typeof SERVICE_SCOPES)[keyof typeof SERVICE_SCOPES];
 

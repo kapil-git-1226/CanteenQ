@@ -153,6 +153,22 @@ export class OrderRepository {
       .exec();
   }
 
+  /**
+   * One page of orders for the analytics rebuild, in id order. Only states that have a lifecycle
+   * event are included, so a rebuild and the live events describe the same set of orders; the
+   * transient checkout states (pending, compensating, cancel pending) have none.
+   */
+  listSnapshotPage(after: string | null, limit: number): Promise<OrderRecord[]> {
+    return OrderModel.find({
+      status: { $nin: ['PENDING_CHECKOUT', 'COMPENSATING', 'CANCEL_PENDING'] },
+      ...(after ? { _id: { $gt: after } } : {}),
+    })
+      .sort({ _id: 1 })
+      .limit(limit)
+      .lean<OrderRecord[]>()
+      .exec();
+  }
+
   /** Orders the kitchen works on for one outlet and day, grouped by window then token. */
   listForKitchen(
     outletId: string,

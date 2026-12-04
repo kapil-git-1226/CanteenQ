@@ -1,4 +1,9 @@
-import { loadPrivateKeyFile, loadPublicKeyFile, type PublicKey } from '@canteenq/http-common';
+import {
+  loadCallerPublicKeys,
+  loadPrivateKeyFile,
+  loadPublicKeyFile,
+  type PublicKey,
+} from '@canteenq/http-common';
 import { MockProvider } from '../providers/mock.provider.js';
 import { RazorpayProvider } from '../providers/razorpay.provider.js';
 import type { PaymentProvider } from '../providers/types.js';
@@ -9,6 +14,7 @@ import { SERVICE_NAME } from './logger.js';
 
 export interface PaymentContext {
   accessPublicKey: PublicKey;
+  callerKeys: ReadonlyMap<string, PublicKey>;
   provider: PaymentProvider;
   orders: OrderCheckoutSource;
   tuning: PaymentTuning;
@@ -29,6 +35,9 @@ export function buildProvider(env: Env): PaymentProvider {
 export async function loadPaymentContext(env: Env): Promise<PaymentContext> {
   return {
     accessPublicKey: await loadPublicKeyFile(env.JWT_PUBLIC_KEY_PATH),
+    callerKeys: env.SERVICE_PUBLIC_KEYS_DIR
+      ? await loadCallerPublicKeys(env.SERVICE_PUBLIC_KEYS_DIR)
+      : new Map(),
     provider: buildProvider(env),
     orders: new OrderCheckoutClient({
       orderUrl: env.ORDER_URL,

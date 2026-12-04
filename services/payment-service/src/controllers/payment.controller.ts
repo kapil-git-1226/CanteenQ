@@ -25,6 +25,21 @@ export class PaymentController {
     res.json({ success: true, data });
   };
 
+  /** A page of captured payments for rebuilding the analytics projection. */
+  snapshots: RequestHandler = async (req, res) => {
+    const after = typeof req.query['after'] === 'string' ? req.query['after'] : null;
+    if (after !== null && !/^[0-9a-f]{24}$/i.test(after)) {
+      throw AppError.validation('invalid cursor');
+    }
+    const limit = Math.min(500, Math.max(1, Number(req.query['limit'] ?? 200) || 200));
+    const page = await this.payments.listSnapshotPage(after, limit);
+    res.json({
+      success: true,
+      data: page,
+      meta: { next: page.length === limit ? page[page.length - 1]!.id : null },
+    });
+  };
+
   retry: RequestHandler = async (req, res) => {
     const { orderId } = orderParam.parse(req.params);
     await this.payments.retry(orderId, getAuth(res).sub);

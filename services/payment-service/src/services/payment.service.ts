@@ -780,6 +780,55 @@ export class PaymentService {
     if (fresh) await this.progressAttempt(fresh._id.toString());
   }
 
+  // ---------------------------------------------------------------- snapshots for analytics
+
+  /**
+   * One page of captured payments with what has been refunded, in id order, for rebuilding the
+   * analytics projection. `version` rises with every state change, so a rebuild never replaces a
+   * newer fact with an older one.
+   */
+  async listSnapshotPage(
+    after: string | null,
+    limit: number,
+  ): Promise<
+    Array<{
+      id: string;
+      orderId: string;
+      outletId: string;
+      attemptId: string;
+      capturedPaise: number;
+      refundedPaise: number;
+    }>
+  > {
+    const attempts = await AttemptModel.find({
+      state: 'CAPTURED',
+      ...(after ? { _id: { $gt: after } } : {}),
+    })
+      .sort({ _id: 1 })
+      .limit(limit)
+      .lean<AttemptRecord[]>()
+      .exec();
+    const refunds = await RefundModel.find({
+      orderId: { $in: attempts.map((a) => a.orderId) },
+      orderVisible: true,
+      state: 'PROCESSED',
+    })
+      .select({ orderId: 1, amountPaise: 1 })
+      .lean<Array<Pick<RefundRecord, 'orderId' | 'amountPaise'>>>()
+      .exec();
+    const refunded = new Map<string, number>();
+    for (const r of refunds)
+      refunded.set(r.orderId, (refunded.get(r.orderId) ?? 0) + r.amountPaise);
+    return attempts.map((a) => ({
+      id: a._id.toString(),
+      orderId: a.orderId,
+      outletId: a.outletId,
+      attemptId: a._id.toString(),
+      capturedPaise: a.amountPaise,
+      refundedPaise: refunded.get(a.orderId) ?? 0,
+    }));
+  }
+
   // ---------------------------------------------------------------- reconciliation
 
   /**

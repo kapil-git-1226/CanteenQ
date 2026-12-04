@@ -64,6 +64,7 @@ const app = buildApp({
     payments: services.payments,
     webhookSecret: env.PAYMENT_WEBHOOK_SECRET,
     accessPublicKey: ctx.accessPublicKey,
+    callerKeys: ctx.callerKeys,
     issuer: env.JWT_ISSUER,
     audience: env.JWT_AUDIENCE,
   },

@@ -63,6 +63,11 @@ export function createOrderModule(
     audience: config.serviceName,
   });
   internalRouter.get('/internal/orders/:id/checkout', checkoutAuth, internal.checkout);
+  const snapshotAuth = requireServiceAuth(SERVICE_SCOPES.snapshotRead, {
+    callerKeys: keys.callerKeys ?? new Map(),
+    audience: config.serviceName,
+  });
+  internalRouter.get('/internal/snapshots/orders', snapshotAuth, internal.snapshots);
 
   return { publicRouter, internalRouter, services };
 }

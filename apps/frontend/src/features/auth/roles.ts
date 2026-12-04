@@ -45,5 +45,6 @@ export const ROLE_NAV: Record<Role, NavEntry[]> = {
     { to: '/admin', label: 'Overview' },
     { to: '/admin/menu', label: 'Menu' },
     { to: '/admin/slots', label: 'Slots' },
+    { to: '/admin/analytics', label: 'Analytics' },
   ],
 };

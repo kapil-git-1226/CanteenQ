@@ -21,6 +21,18 @@ function webhookSecret(): string {
   return m[1].trim();
 }
 
+function usesMockProvider(): boolean {
+  const fromEnv = process.env['PAYMENT_PROVIDER'];
+  if (fromEnv) return fromEnv === 'mock';
+  try {
+    const env = readFileSync(join(process.cwd(), '.env'), 'utf8');
+    const m = /^PAYMENT_PROVIDER=(.*)$/m.exec(env);
+    return !m?.[1] || m[1].trim() === 'mock';
+  } catch {
+    return true;
+  }
+}
+
 async function sendWebhook(
   body: unknown,
   opts: { eventId?: string; secret?: string } = {},
@@ -96,69 +108,74 @@ beforeAll(async () => {
 });
 
 describe('online payment, end to end', () => {
-  it('holds the order until a verified payment, places it, and refunds it on cancel', async () => {
-    const id = await placeOnline(0);
-    const pay = await waitForPayment(alice, id);
-    expect(pay).toMatchObject({ provider: 'mock', state: 'CREATED', currency: 'INR' });
-    expect(pay.amountPaise).toBeGreaterThan(0);
+  // With Razorpay test keys in .env the stack talks to the real provider, where a customer pays in
+  // the browser, so this scripted flow (signed fake webhooks) only applies to the mock provider.
+  it.skipIf(!usesMockProvider())(
+    'holds the order until a verified payment, places it, and refunds it on cancel',
+    async () => {
+      const id = await placeOnline(0);
+      const pay = await waitForPayment(alice, id);
+      expect(pay).toMatchObject({ provider: 'mock', state: 'CREATED', currency: 'INR' });
+      expect(pay.amountPaise).toBeGreaterThan(0);
 
-    // Waiting: priced and held, but not placed and no token yet.
-    const waiting = await orderOf(alice, id);
-    expect(waiting).toMatchObject({
-      status: 'PENDING_CHECKOUT',
-      paymentMethod: 'ONLINE',
-      paymentStatus: 'PENDING',
-      tokenNumber: null,
-      pickupCode: null,
-    });
-    expect(waiting.totalPaise).toBe(pay.amountPaise);
+      // Waiting: priced and held, but not placed and no token yet.
+      const waiting = await orderOf(alice, id);
+      expect(waiting).toMatchObject({
+        status: 'PENDING_CHECKOUT',
+        paymentMethod: 'ONLINE',
+        paymentStatus: 'PENDING',
+        tokenNumber: null,
+        pickupCode: null,
+      });
+      expect(waiting.totalPaise).toBe(pay.amountPaise);
 
-    // Someone else cannot see it, and a stranger cannot pay it with a forged webhook.
-    expect((await call('GET', `/payments/orders/${id}`, bob)).status).toBe(404);
-    expect(
-      (
-        await sendWebhook(captured(pay.providerOrderId, 'pay_x', pay.amountPaise), {
-          secret: 'wrong-secret-0123456789',
-        })
-      ).status,
-    ).toBe(401);
-    const wrongAmount = await sendWebhook(captured(pay.providerOrderId, 'pay_low', 100));
-    expect(wrongAmount).toMatchObject({ status: 200, outcome: 'REJECTED' });
-    expect((await orderOf(alice, id)).status).toBe('PENDING_CHECKOUT');
+      // Someone else cannot see it, and a stranger cannot pay it with a forged webhook.
+      expect((await call('GET', `/payments/orders/${id}`, bob)).status).toBe(404);
+      expect(
+        (
+          await sendWebhook(captured(pay.providerOrderId, 'pay_x', pay.amountPaise), {
+            secret: 'wrong-secret-0123456789',
+          })
+        ).status,
+      ).toBe(401);
+      const wrongAmount = await sendWebhook(captured(pay.providerOrderId, 'pay_low', 100));
+      expect(wrongAmount).toMatchObject({ status: 200, outcome: 'REJECTED' });
+      expect((await orderOf(alice, id)).status).toBe('PENDING_CHECKOUT');
 
-    // The verified payment places it.
-    const paymentId = `pay_e2e_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
-    const eventId = `evt_e2e_${randomUUID().replace(/-/g, '')}`;
-    const good = captured(pay.providerOrderId, paymentId, pay.amountPaise);
-    expect(await sendWebhook(good, { eventId })).toMatchObject({
-      status: 200,
-      outcome: 'PROCESSED',
-    });
-    const placed = await settle(alice, id);
-    expect(placed).toMatchObject({ status: 'PLACED', paymentStatus: 'CAPTURED' });
-    expect(placed.tokenNumber).toBeGreaterThan(0);
-    expect(placed.pickupCode).toMatch(/^[0-9A-Z]{24}$/);
+      // The verified payment places it.
+      const paymentId = `pay_e2e_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
+      const eventId = `evt_e2e_${randomUUID().replace(/-/g, '')}`;
+      const good = captured(pay.providerOrderId, paymentId, pay.amountPaise);
+      expect(await sendWebhook(good, { eventId })).toMatchObject({
+        status: 200,
+        outcome: 'PROCESSED',
+      });
+      const placed = await settle(alice, id);
+      expect(placed).toMatchObject({ status: 'PLACED', paymentStatus: 'CAPTURED' });
+      expect(placed.tokenNumber).toBeGreaterThan(0);
+      expect(placed.pickupCode).toMatch(/^[0-9A-Z]{24}$/);
 
-    // The provider repeating itself changes nothing.
-    expect(await sendWebhook(good, { eventId })).toMatchObject({
-      status: 200,
-      outcome: 'DUPLICATE',
-    });
-    expect((await orderOf(alice, id)).status).toBe('PLACED');
+      // The provider repeating itself changes nothing.
+      expect(await sendWebhook(good, { eventId })).toMatchObject({
+        status: 200,
+        outcome: 'DUPLICATE',
+      });
+      expect((await orderOf(alice, id)).status).toBe('PLACED');
 
-    // Cancelling a paid order gives the money back.
-    const cancel = await call('POST', `/orders/${id}/cancel`, alice);
-    expect(cancel.status).toBe(202);
-    const started = Date.now();
-    for (;;) {
-      const o = await orderOf(alice, id);
-      if (o.status === 'CANCELLED' && o.paymentStatus === 'REFUNDED') break;
-      if (Date.now() - started > 30_000) {
-        throw new Error(`not refunded: ${o.status} / ${o.paymentStatus}`);
+      // Cancelling a paid order gives the money back.
+      const cancel = await call('POST', `/orders/${id}/cancel`, alice);
+      expect(cancel.status).toBe(202);
+      const started = Date.now();
+      for (;;) {
+        const o = await orderOf(alice, id);
+        if (o.status === 'CANCELLED' && o.paymentStatus === 'REFUNDED') break;
+        if (Date.now() - started > 30_000) {
+          throw new Error(`not refunded: ${o.status} / ${o.paymentStatus}`);
+        }
+        await sleep(500);
       }
-      await sleep(500);
-    }
-  });
+    },
+  );
 
   it('a pay-at-counter order is unaffected and never opens a payment', async () => {
     const res = await call(

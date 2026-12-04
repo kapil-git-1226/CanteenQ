@@ -1,7 +1,9 @@
+import { SERVICE_SCOPES } from '@canteenq/contracts';
 import {
   authenticate,
   createAccessTokenVerifier,
   requireRole,
+  requireServiceAuth,
   type PublicKey,
 } from '@canteenq/http-common';
 import express, { Router } from 'express';
@@ -9,6 +11,8 @@ import { PaymentController } from '../controllers/payment.controller.js';
 import type { PaymentService } from '../services/payment.service.js';
 
 export interface PaymentRoutesDeps {
+  /** Public keys of services allowed to call `/internal/*`, keyed by service name. */
+  callerKeys?: ReadonlyMap<string, PublicKey>;
   payments: PaymentService;
   webhookSecret: string;
   accessPublicKey: PublicKey;
@@ -39,6 +43,15 @@ export function createPaymentRouter(deps: PaymentRoutesDeps): Router {
     bearer,
     requireRole('student'),
     controller.retry,
+  );
+  // Internal: only services holding a scoped token, never routed by the gateway.
+  router.get(
+    '/internal/snapshots/payments',
+    requireServiceAuth(SERVICE_SCOPES.snapshotRead, {
+      callerKeys: deps.callerKeys ?? new Map(),
+      audience: 'payment-service',
+    }),
+    controller.snapshots,
   );
   return router;
 }

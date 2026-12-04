@@ -1,7 +1,7 @@
 name: canteenq
 
 # Core profile (default, no --profile flag): mongodb, mongo-init, rabbitmq, gateway, auth, catalog,
-# slot, order, payment, notification, frontend. Optional profile: analytics (analytics). Observability profile arrives in Phase 9.
+# slot, order, payment, notification, analytics, frontend. Observability profile arrives in Phase 9.
 #
 # Only the frontend (5173) and gateway (4000) are published to all interfaces. MongoDB (27017),
 # RabbitMQ AMQP (5672) and management (15672) are bound to loopback for local tooling.
@@ -104,6 +104,7 @@ services:
       slot-service: { condition: service_healthy }
       order-service: { condition: service_healthy }
       payment-service: { condition: service_healthy }
+      analytics-service: { condition: service_healthy }
     environment:
       <<: *common-env
       PORT: 4000
@@ -114,11 +115,10 @@ services:
       ORDER_URL: http://order-service:4004
       # Payments are part of the core stack from Phase 7.
       PAYMENT_URL: ${PAYMENT_URL:-http://payment-service:4005}
-      # Set the analytics URL when enabling its profile, e.g.
-      #   ANALYTICS_URL=http://analytics-service:4007 docker compose --profile analytics up -d
       # Realtime is part of the core stack from Phase 6: the gateway proxies /socket.io to it.
       NOTIFICATION_URL: ${NOTIFICATION_URL:-http://notification-service:4006}
-      ANALYTICS_URL: ${ANALYTICS_URL:-}
+      # Analytics is part of the core stack from Phase 8.
+      ANALYTICS_URL: ${ANALYTICS_URL:-http://analytics-service:4007}
       JWT_PUBLIC_KEY_PATH: /run/keys/public/access-public.pem
       SERVICE_PRIVATE_KEY_PATH: /run/secrets/service-private.pem
       RATE_LIMIT_AUTH_LIMIT: ${RATE_LIMIT_AUTH_LIMIT:-40}
@@ -283,6 +283,7 @@ services:
       RABBITMQ_URL: amqp://${RABBITMQ_PAYMENT_USER}:${RABBITMQ_PAYMENT_PASSWORD}@rabbitmq:5672/${RABBITMQ_VHOST}
       JWT_PUBLIC_KEY_PATH: /run/keys/public/access-public.pem
       SERVICE_PRIVATE_KEY_PATH: /run/secrets/service-private.pem
+      SERVICE_PUBLIC_KEYS_DIR: /run/keys/public
       ORDER_URL: http://order-service:4004
       # `mock` is offline and needs no account. For Razorpay test mode set PAYMENT_PROVIDER=razorpay
       # and the two test keys in .env (never commit them).
@@ -340,7 +341,6 @@ services:
 
   analytics-service:
     <<: *service
-    profiles: ['analytics']
     build:
       context: .
       dockerfile: services/analytics-service/Dockerfile
@@ -350,6 +350,15 @@ services:
       PORT: 4007
       MONGODB_URI: mongodb://${MONGO_ANALYTICS_USER}:${MONGO_ANALYTICS_PASSWORD}@mongodb:27017/canteenq_analytics?replicaSet=rs0&authSource=canteenq_analytics
       RABBITMQ_URL: amqp://${RABBITMQ_ANALYTICS_USER}:${RABBITMQ_ANALYTICS_PASSWORD}@rabbitmq:5672/${RABBITMQ_VHOST}
+      JWT_PUBLIC_KEY_PATH: /run/keys/public/access-public.pem
+      # Used only by `node dist/cli/rebuild.js`: reads each owner's paginated snapshots.
+      SERVICE_PRIVATE_KEY_PATH: /run/secrets/service-private.pem
+      ORDER_URL: http://order-service:4004
+      SLOT_URL: http://slot-service:4003
+      PAYMENT_URL: http://payment-service:4005
+    volumes:
+      - ./.secrets/keys/public:/run/keys/public:ro
+      - ./.secrets/keys/private/analytics-service.pem:/run/secrets/service-private.pem:ro
     healthcheck:
       test:
         [

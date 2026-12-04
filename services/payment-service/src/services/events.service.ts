@@ -65,7 +65,7 @@ export class PaymentEventsService {
       'payment.captured',
       a.orderId,
       a.version,
-      { ...this.base(a), amountPaise: a.amountPaise, state: 'CAPTURED' },
+      { ...this.base(a), amountPaise: a.amountPaise, state: 'CAPTURED', outletId: a.outletId },
       session,
     );
   }
