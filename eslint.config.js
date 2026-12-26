@@ -24,7 +24,13 @@ export default tseslint.config(
     },
   },
   {
-    files: ['scripts/**/*.mjs', 'infrastructure/**/*.mjs', 'tests/**/*.ts'],
+    files: [
+      'scripts/**/*.mjs',
+      'scripts/**/*.mts',
+      'infrastructure/**/*.mjs',
+      'tests/**/*.ts',
+      'tests/load/**/*.js',
+    ],
     rules: { 'no-console': 'off' },
   },
   {

@@ -1,8 +1,8 @@
 # CanteenQ
 
 Campus canteen preorder platform, built as a microservices monorepo. `planning.md` is the single
-source of truth. This repository is at **Phase 9 (observability, security, and PWA)** on top of
-Phase 8 (operational analytics) and Phase 7
+source of truth. This branch implements **Phase 10 (distributed testing and performance)** on top
+of Phase 9 (observability, security, and PWA), Phase 8 (operational analytics), and Phase 7
 (test payments and reconciliation), Phase 6 (realtime kitchen and pickup), Phase 5 (messaging and
 recovery hardening), Phase 4 (orders and checkout saga), Phase 3 (slot service), Phase 2 (catalog
 and inventory), Phase 1 (gateway and auth) and the Phase 0 skeleton. A student can fill a cart,
@@ -11,6 +11,12 @@ pickup, and the admin sees what happened.
 
 > Microservices add latency and operational weight, and a single campus does not need them. They are
 > a deliberate learning goal. See `docs/adr/`.
+
+## Phase 10 distributed testing
+
+The [distributed testing runbook](docs/runbooks/distributed-testing.md) covers k6 traffic,
+two-replica checkout verification, browser smoke tests, and backup and restart probes.
+See the [performance report](docs/performance.md) for measured results.
 
 ## Phase 9 observability and offline support
 
@@ -394,8 +400,8 @@ catalog-service slot-service order-service` afterwards. CI starts only `mongodb`
 - `catalog-broker-restart.test.ts` stops and starts the real `rabbitmq` container with
   `docker compose` (it always starts it again). Other running services reconnect on their own.
 
-Scripts from planning.md section 3 that do not exist yet (`test:load`) are added in the phase that implements them. They are
-intentionally not stubbed.
+Run the [distributed verification commands](docs/runbooks/distributed-testing.md) against a
+disposable Compose project to exercise load, replicas, browser roles, and data recovery.
 
 ### Infrastructure bootstrap order
 

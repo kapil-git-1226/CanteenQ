@@ -5,7 +5,7 @@ import { join } from 'node:path';
 /** End-to-end tests talk to the running Compose stack through the gateway, like a browser. */
 export const GATEWAY = process.env['E2E_GATEWAY_URL'] ?? 'http://localhost:4000';
 
-function demoPassword(): string {
+export function demoPassword(): string {
   if (process.env['DEMO_PASSWORD']) return process.env['DEMO_PASSWORD'];
   const env = readFileSync(join(process.cwd(), '.env'), 'utf8');
   const m = /^DEMO_PASSWORD=(.*)$/m.exec(env);

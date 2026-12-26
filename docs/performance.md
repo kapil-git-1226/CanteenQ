@@ -3,6 +3,66 @@
 Only measurements taken on this project, with the context needed to read them. Nothing here is a
 production claim.
 
+## Distributed load profile (Phase 10)
+
+The load profile runs k6 in Docker against a seeded, disposable Compose project. It exercises
+240 menu and slot reads, 50 simultaneous checkout attempts for a 10-place window, and
+36 status writes across 12 pre-placed kitchen orders. Setup is outside the timed run.
+The phase records asynchronous capacity failures separately from transport and HTTP failures.
+
+The first run used Windows with Docker Desktop on an Intel Core i5-1240P, with 16 logical CPUs
+and 7.60 GiB available to Docker. There was one replica per application service and one each
+of MongoDB and RabbitMQ. The run used a new outlet, two dishes, 13 participating windows,
+and 12 fixture orders for the kitchen. Its 352 measured HTTP requests took 17.1 seconds
+across the run, or 20.57 requests per second, including settlement polling.
+The disposable project used the previously built Phase 9 service images after a fresh Docker
+build hit an npm install error. Phase 10 changes are confined to test tooling and documentation.
+
+| HTTP workload              | p50       | p95       | p99       |
+| -------------------------- | --------- | --------- | --------- |
+| Menu and slot reads        | 57.64 ms  | 282.28 ms | 615.18 ms |
+| Checkout submission        | 1.30 s    | 1.99 s    | 2.01 s    |
+| Kitchen status writes      | 100.59 ms | 1.45 s    | 1.85 s    |
+| All measured HTTP requests | 75.11 ms  | 1.57 s    | 1.97 s    |
+
+All 50 requests were accepted for asynchronous processing. Exactly 10 orders placed with
+distinct positive tokens and 40 failed for slot capacity. The slot settled with 10 booked
+and 0 held. k6 reported 0 unexpected responses. Sampled container CPU peaked at 106% for
+the gateway, 141% for slots, 91% for order, 110% for MongoDB, and 250% for RabbitMQ
+(`docker stats` reports 100% per CPU core). These are sampled peaks across fixture setup and
+load. The sampled RabbitMQ depth on the three business queues was zero at the scrape points.
+The oldest pending outbox record reached four seconds. Scrapes can miss short queue peaks.
+
+The run repeated with two slot, two catalog, and two order replicas sharing the same MongoDB
+replica set and RabbitMQ broker. It used a new outlet and fresh fixture orders. It processed
+347 measured HTTP requests at 29.61 requests per second over 11.7 seconds. The 50 attempts
+again settled as 10 placed and 40 capacity failures, with zero unexpected responses.
+
+| HTTP workload              | p50       | p95       | p99       |
+| -------------------------- | --------- | --------- | --------- |
+| Menu and slot reads        | 48.95 ms  | 212.63 ms | 579.55 ms |
+| Checkout submission        | 546.95 ms | 985.56 ms | 1.00 s    |
+| Kitchen status writes      | 136.22 ms | 258.09 ms | 615.26 ms |
+| All measured HTTP requests | 66.17 ms  | 738.41 ms | 972.71 ms |
+
+During the separate five-case checkout suite, the two slot replicas handled 54 and 55 successful
+queue deliveries, the two catalog replicas handled 34 and 35, and the two order replicas handled
+89 each. The run observed consumption on both copies of each service. These local samples are
+warm runs on a shared laptop and include polling requests in throughput. More repetitions would
+be required to attribute latency differences to replica count.
+
+Verification also passed 15 gateway end-to-end tests, three browser role smoke tests, five
+slot concurrency tests, 326 integration tests, and 18 fault tests across the in-process and
+live-stack suites. The MongoDB probe survived dump and restore, and the restart probe
+confirmed both a MongoDB document and a durable RabbitMQ delivery survived restarting their
+containers.
+
+The instrumented repeat passed all 554 service unit and integration tests. It measured
+93.12% line coverage, 89.95% branch coverage, and 91.02% function coverage across service
+and domain modules. Line coverage exceeded the roadmap's 70% target.
+
+See the [distributed testing runbook](runbooks/distributed-testing.md) for reproduction.
+
 ## Frontend and observability (Phase 9)
 
 A Lighthouse 12.8.2 run against the production build's sign-in page on the local Compose stack
