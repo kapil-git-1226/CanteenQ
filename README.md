@@ -1,8 +1,9 @@
 # CanteenQ
 
 Campus canteen preorder platform, built as a microservices monorepo. `planning.md` is the single
-source of truth. This branch implements **Phase 10 (distributed testing and performance)** on top
-of Phase 9 (observability, security, and PWA), Phase 8 (operational analytics), and Phase 7
+source of truth. **Phase 11** adds deployment and demo tooling on top of Phase 10
+(distributed testing and performance), Phase 9 (observability, security, and PWA),
+Phase 8 (operational analytics), and Phase 7
 (test payments and reconciliation), Phase 6 (realtime kitchen and pickup), Phase 5 (messaging and
 recovery hardening), Phase 4 (orders and checkout saga), Phase 3 (slot service), Phase 2 (catalog
 and inventory), Phase 1 (gateway and auth) and the Phase 0 skeleton. A student can fill a cart,
@@ -11,6 +12,42 @@ pickup, and the admin sees what happened.
 
 > Microservices add latency and operational weight, and a single campus does not need them. They are
 > a deliberate learning goal. See `docs/adr/`.
+
+## Deployment, demo, and API contracts
+
+The [deployment runbook](docs/runbooks/deployment.md) covers the HTTPS edge, per-service secrets,
+immutable release images, health checks, and rollback. The [demo walkthrough](docs/runbooks/demo.md)
+covers the student, kitchen, and admin flows.
+
+- [OpenAPI for the gateway](docs/api/openapi.json)
+- [AsyncAPI for the broker](docs/api/asyncapi.json)
+- [Deployment architecture and tradeoffs](docs/adr/0015-single-host-deployment.md)
+- [Measured test and performance results](docs/performance.md)
+
+After changing a route or message schema, run `npm run build:packages` and
+`npm run api:generate`. CI checks the generated specs against the repository.
+
+```mermaid
+flowchart LR
+    Browser -->|HTTPS| Edge[Caddy]
+    Edge --> Frontend[React frontend]
+    Edge -->|API and sockets| Gateway[API gateway]
+    Gateway --> Services[Seven application services]
+    Services --> Mongo[(Service-owned MongoDB databases)]
+    Services --> Rabbit[(RabbitMQ commands and events)]
+```
+
+The single-host deployment has a shared application failure domain. Hosted deployment requires a
+VM, domain, registry access, and data providers.
+
+![Student menu in the local HTTPS demo](docs/screenshots/student-menu.png)
+
+[Sign-in screenshot](docs/screenshots/sign-in.png)
+
+### Pilot status
+
+A campus pilot has not been conducted. The recorded performance samples come from synthetic local
+tests.
 
 ## Phase 10 distributed testing
 

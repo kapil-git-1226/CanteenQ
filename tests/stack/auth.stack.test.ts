@@ -9,6 +9,7 @@ import { env, mongoUri, need } from '../integration/helpers/env.js';
  * Prerequisites: `docker compose up -d --build --wait` and `npm run seed:demo`.
  */
 const GATEWAY = process.env['GATEWAY_URL'] ?? 'http://localhost:4000';
+const CLIENT_ORIGIN = process.env['GATEWAY_CLIENT_ORIGIN'] ?? 'http://localhost:5173';
 const PASSWORD = need('DEMO_PASSWORD');
 const COOKIE = 'cq_refresh';
 
@@ -234,9 +235,9 @@ describe('authorisation and edge security', () => {
     expect(res.headers.get('x-request-id')).toMatch(/^[0-9a-f-]{36}$/);
     const ok = await fetch(`${GATEWAY}/api/v1/auth/login`, {
       method: 'OPTIONS',
-      headers: { origin: 'http://localhost:5173', 'access-control-request-method': 'POST' },
+      headers: { origin: CLIENT_ORIGIN, 'access-control-request-method': 'POST' },
     });
-    expect(ok.headers.get('access-control-allow-origin')).toBe('http://localhost:5173');
+    expect(ok.headers.get('access-control-allow-origin')).toBe(CLIENT_ORIGIN);
     const bad = await fetch(`${GATEWAY}/api/v1/auth/login`, {
       method: 'OPTIONS',
       headers: { origin: 'http://evil.example', 'access-control-request-method': 'POST' },

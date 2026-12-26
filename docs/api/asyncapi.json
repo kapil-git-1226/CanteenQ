@@ -1,0 +1,3350 @@
+{
+  "asyncapi": "3.0.0",
+  "info": {
+    "title": "CanteenQ broker contracts",
+    "version": "1.0.0",
+    "description": "Versioned command and event envelopes published by CanteenQ services. Delivery is at least once."
+  },
+  "defaultContentType": "application/json",
+  "channels": {
+    "system_smoke": {
+      "address": "system.smoke",
+      "messages": { "system_smoke": { "$ref": "#/components/messages/system_smoke" } },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.events.v1", "type": "topic", "durable": true }
+        }
+      }
+    },
+    "inventory_reserve": {
+      "address": "inventory.reserve",
+      "messages": { "inventory_reserve": { "$ref": "#/components/messages/inventory_reserve" } },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.commands.v1", "type": "direct", "durable": true }
+        }
+      }
+    },
+    "inventory_confirm": {
+      "address": "inventory.confirm",
+      "messages": { "inventory_confirm": { "$ref": "#/components/messages/inventory_confirm" } },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.commands.v1", "type": "direct", "durable": true }
+        }
+      }
+    },
+    "inventory_release": {
+      "address": "inventory.release",
+      "messages": { "inventory_release": { "$ref": "#/components/messages/inventory_release" } },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.commands.v1", "type": "direct", "durable": true }
+        }
+      }
+    },
+    "inventory_reserved": {
+      "address": "inventory.reserved",
+      "messages": { "inventory_reserved": { "$ref": "#/components/messages/inventory_reserved" } },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.events.v1", "type": "topic", "durable": true }
+        }
+      }
+    },
+    "inventory_confirmed": {
+      "address": "inventory.confirmed",
+      "messages": {
+        "inventory_confirmed": { "$ref": "#/components/messages/inventory_confirmed" }
+      },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.events.v1", "type": "topic", "durable": true }
+        }
+      }
+    },
+    "inventory_released": {
+      "address": "inventory.released",
+      "messages": { "inventory_released": { "$ref": "#/components/messages/inventory_released" } },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.events.v1", "type": "topic", "durable": true }
+        }
+      }
+    },
+    "inventory_reservation_failed": {
+      "address": "inventory.reservation_failed",
+      "messages": {
+        "inventory_reservation_failed": {
+          "$ref": "#/components/messages/inventory_reservation_failed"
+        }
+      },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.events.v1", "type": "topic", "durable": true }
+        }
+      }
+    },
+    "inventory_expired": {
+      "address": "inventory.expired",
+      "messages": { "inventory_expired": { "$ref": "#/components/messages/inventory_expired" } },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.events.v1", "type": "topic", "durable": true }
+        }
+      }
+    },
+    "outlet_updated": {
+      "address": "outlet.updated",
+      "messages": { "outlet_updated": { "$ref": "#/components/messages/outlet_updated" } },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.events.v1", "type": "topic", "durable": true }
+        }
+      }
+    },
+    "menu_availability_changed": {
+      "address": "menu.availability_changed",
+      "messages": {
+        "menu_availability_changed": { "$ref": "#/components/messages/menu_availability_changed" }
+      },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.events.v1", "type": "topic", "durable": true }
+        }
+      }
+    },
+    "slot_reserve": {
+      "address": "slot.reserve",
+      "messages": { "slot_reserve": { "$ref": "#/components/messages/slot_reserve" } },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.commands.v1", "type": "direct", "durable": true }
+        }
+      }
+    },
+    "slot_confirm": {
+      "address": "slot.confirm",
+      "messages": { "slot_confirm": { "$ref": "#/components/messages/slot_confirm" } },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.commands.v1", "type": "direct", "durable": true }
+        }
+      }
+    },
+    "slot_release": {
+      "address": "slot.release",
+      "messages": { "slot_release": { "$ref": "#/components/messages/slot_release" } },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.commands.v1", "type": "direct", "durable": true }
+        }
+      }
+    },
+    "slot_reserved": {
+      "address": "slot.reserved",
+      "messages": { "slot_reserved": { "$ref": "#/components/messages/slot_reserved" } },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.events.v1", "type": "topic", "durable": true }
+        }
+      }
+    },
+    "slot_confirmed": {
+      "address": "slot.confirmed",
+      "messages": { "slot_confirmed": { "$ref": "#/components/messages/slot_confirmed" } },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.events.v1", "type": "topic", "durable": true }
+        }
+      }
+    },
+    "slot_released": {
+      "address": "slot.released",
+      "messages": { "slot_released": { "$ref": "#/components/messages/slot_released" } },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.events.v1", "type": "topic", "durable": true }
+        }
+      }
+    },
+    "slot_reservation_failed": {
+      "address": "slot.reservation_failed",
+      "messages": {
+        "slot_reservation_failed": { "$ref": "#/components/messages/slot_reservation_failed" }
+      },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.events.v1", "type": "topic", "durable": true }
+        }
+      }
+    },
+    "slot_expired": {
+      "address": "slot.expired",
+      "messages": { "slot_expired": { "$ref": "#/components/messages/slot_expired" } },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.events.v1", "type": "topic", "durable": true }
+        }
+      }
+    },
+    "slot_updated": {
+      "address": "slot.updated",
+      "messages": { "slot_updated": { "$ref": "#/components/messages/slot_updated" } },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.events.v1", "type": "topic", "durable": true }
+        }
+      }
+    },
+    "order_confirmed": {
+      "address": "order.confirmed",
+      "messages": { "order_confirmed": { "$ref": "#/components/messages/order_confirmed" } },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.events.v1", "type": "topic", "durable": true }
+        }
+      }
+    },
+    "order_failed": {
+      "address": "order.failed",
+      "messages": { "order_failed": { "$ref": "#/components/messages/order_failed" } },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.events.v1", "type": "topic", "durable": true }
+        }
+      }
+    },
+    "order_cancelled": {
+      "address": "order.cancelled",
+      "messages": { "order_cancelled": { "$ref": "#/components/messages/order_cancelled" } },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.events.v1", "type": "topic", "durable": true }
+        }
+      }
+    },
+    "order_accepted": {
+      "address": "order.accepted",
+      "messages": { "order_accepted": { "$ref": "#/components/messages/order_accepted" } },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.events.v1", "type": "topic", "durable": true }
+        }
+      }
+    },
+    "order_preparing": {
+      "address": "order.preparing",
+      "messages": { "order_preparing": { "$ref": "#/components/messages/order_preparing" } },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.events.v1", "type": "topic", "durable": true }
+        }
+      }
+    },
+    "order_ready": {
+      "address": "order.ready",
+      "messages": { "order_ready": { "$ref": "#/components/messages/order_ready" } },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.events.v1", "type": "topic", "durable": true }
+        }
+      }
+    },
+    "order_picked_up": {
+      "address": "order.picked_up",
+      "messages": { "order_picked_up": { "$ref": "#/components/messages/order_picked_up" } },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.events.v1", "type": "topic", "durable": true }
+        }
+      }
+    },
+    "order_no_show": {
+      "address": "order.no_show",
+      "messages": { "order_no_show": { "$ref": "#/components/messages/order_no_show" } },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.events.v1", "type": "topic", "durable": true }
+        }
+      }
+    },
+    "payment_initiate": {
+      "address": "payment.initiate",
+      "messages": { "payment_initiate": { "$ref": "#/components/messages/payment_initiate" } },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.commands.v1", "type": "direct", "durable": true }
+        }
+      }
+    },
+    "payment_refund": {
+      "address": "payment.refund",
+      "messages": { "payment_refund": { "$ref": "#/components/messages/payment_refund" } },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.commands.v1", "type": "direct", "durable": true }
+        }
+      }
+    },
+    "payment_initiated": {
+      "address": "payment.initiated",
+      "messages": { "payment_initiated": { "$ref": "#/components/messages/payment_initiated" } },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.events.v1", "type": "topic", "durable": true }
+        }
+      }
+    },
+    "payment_captured": {
+      "address": "payment.captured",
+      "messages": { "payment_captured": { "$ref": "#/components/messages/payment_captured" } },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.events.v1", "type": "topic", "durable": true }
+        }
+      }
+    },
+    "payment_failed": {
+      "address": "payment.failed",
+      "messages": { "payment_failed": { "$ref": "#/components/messages/payment_failed" } },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.events.v1", "type": "topic", "durable": true }
+        }
+      }
+    },
+    "payment_unknown": {
+      "address": "payment.unknown",
+      "messages": { "payment_unknown": { "$ref": "#/components/messages/payment_unknown" } },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.events.v1", "type": "topic", "durable": true }
+        }
+      }
+    },
+    "payment_refunded": {
+      "address": "payment.refunded",
+      "messages": { "payment_refunded": { "$ref": "#/components/messages/payment_refunded" } },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.events.v1", "type": "topic", "durable": true }
+        }
+      }
+    },
+    "payment_refund_failed": {
+      "address": "payment.refund_failed",
+      "messages": {
+        "payment_refund_failed": { "$ref": "#/components/messages/payment_refund_failed" }
+      },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": { "name": "canteenq.events.v1", "type": "topic", "durable": true }
+        }
+      }
+    }
+  },
+  "operations": {
+    "publish_system_smoke": { "action": "send", "channel": { "$ref": "#/channels/system_smoke" } },
+    "publish_inventory_reserve": {
+      "action": "send",
+      "channel": { "$ref": "#/channels/inventory_reserve" }
+    },
+    "publish_inventory_confirm": {
+      "action": "send",
+      "channel": { "$ref": "#/channels/inventory_confirm" }
+    },
+    "publish_inventory_release": {
+      "action": "send",
+      "channel": { "$ref": "#/channels/inventory_release" }
+    },
+    "publish_inventory_reserved": {
+      "action": "send",
+      "channel": { "$ref": "#/channels/inventory_reserved" }
+    },
+    "publish_inventory_confirmed": {
+      "action": "send",
+      "channel": { "$ref": "#/channels/inventory_confirmed" }
+    },
+    "publish_inventory_released": {
+      "action": "send",
+      "channel": { "$ref": "#/channels/inventory_released" }
+    },
+    "publish_inventory_reservation_failed": {
+      "action": "send",
+      "channel": { "$ref": "#/channels/inventory_reservation_failed" }
+    },
+    "publish_inventory_expired": {
+      "action": "send",
+      "channel": { "$ref": "#/channels/inventory_expired" }
+    },
+    "publish_outlet_updated": {
+      "action": "send",
+      "channel": { "$ref": "#/channels/outlet_updated" }
+    },
+    "publish_menu_availability_changed": {
+      "action": "send",
+      "channel": { "$ref": "#/channels/menu_availability_changed" }
+    },
+    "publish_slot_reserve": { "action": "send", "channel": { "$ref": "#/channels/slot_reserve" } },
+    "publish_slot_confirm": { "action": "send", "channel": { "$ref": "#/channels/slot_confirm" } },
+    "publish_slot_release": { "action": "send", "channel": { "$ref": "#/channels/slot_release" } },
+    "publish_slot_reserved": {
+      "action": "send",
+      "channel": { "$ref": "#/channels/slot_reserved" }
+    },
+    "publish_slot_confirmed": {
+      "action": "send",
+      "channel": { "$ref": "#/channels/slot_confirmed" }
+    },
+    "publish_slot_released": {
+      "action": "send",
+      "channel": { "$ref": "#/channels/slot_released" }
+    },
+    "publish_slot_reservation_failed": {
+      "action": "send",
+      "channel": { "$ref": "#/channels/slot_reservation_failed" }
+    },
+    "publish_slot_expired": { "action": "send", "channel": { "$ref": "#/channels/slot_expired" } },
+    "publish_slot_updated": { "action": "send", "channel": { "$ref": "#/channels/slot_updated" } },
+    "publish_order_confirmed": {
+      "action": "send",
+      "channel": { "$ref": "#/channels/order_confirmed" }
+    },
+    "publish_order_failed": { "action": "send", "channel": { "$ref": "#/channels/order_failed" } },
+    "publish_order_cancelled": {
+      "action": "send",
+      "channel": { "$ref": "#/channels/order_cancelled" }
+    },
+    "publish_order_accepted": {
+      "action": "send",
+      "channel": { "$ref": "#/channels/order_accepted" }
+    },
+    "publish_order_preparing": {
+      "action": "send",
+      "channel": { "$ref": "#/channels/order_preparing" }
+    },
+    "publish_order_ready": { "action": "send", "channel": { "$ref": "#/channels/order_ready" } },
+    "publish_order_picked_up": {
+      "action": "send",
+      "channel": { "$ref": "#/channels/order_picked_up" }
+    },
+    "publish_order_no_show": {
+      "action": "send",
+      "channel": { "$ref": "#/channels/order_no_show" }
+    },
+    "publish_payment_initiate": {
+      "action": "send",
+      "channel": { "$ref": "#/channels/payment_initiate" }
+    },
+    "publish_payment_refund": {
+      "action": "send",
+      "channel": { "$ref": "#/channels/payment_refund" }
+    },
+    "publish_payment_initiated": {
+      "action": "send",
+      "channel": { "$ref": "#/channels/payment_initiated" }
+    },
+    "publish_payment_captured": {
+      "action": "send",
+      "channel": { "$ref": "#/channels/payment_captured" }
+    },
+    "publish_payment_failed": {
+      "action": "send",
+      "channel": { "$ref": "#/channels/payment_failed" }
+    },
+    "publish_payment_unknown": {
+      "action": "send",
+      "channel": { "$ref": "#/channels/payment_unknown" }
+    },
+    "publish_payment_refunded": {
+      "action": "send",
+      "channel": { "$ref": "#/channels/payment_refunded" }
+    },
+    "publish_payment_refund_failed": {
+      "action": "send",
+      "channel": { "$ref": "#/channels/payment_refund_failed" }
+    }
+  },
+  "components": {
+    "messages": {
+      "system_smoke": {
+        "name": "system.smoke",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "event" },
+            "type": { "type": "string", "const": "system.smoke" },
+            "payload": {
+              "type": "object",
+              "properties": { "note": { "type": "string", "maxLength": 200 } },
+              "required": ["note"]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "inventory_reserve": {
+        "name": "inventory.reserve",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "command" },
+            "type": { "type": "string", "const": "inventory.reserve" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "orderId": { "type": "string", "minLength": 1 },
+                "outletId": { "type": "string", "minLength": 1 },
+                "serviceDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+                "items": {
+                  "minItems": 1,
+                  "maxItems": 20,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "menuItemId": { "type": "string", "minLength": 1, "maxLength": 64 },
+                      "qty": { "type": "integer", "minimum": 1, "maximum": 10 }
+                    },
+                    "required": ["menuItemId", "qty"]
+                  }
+                },
+                "expiresAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                "requestHash": { "type": "string" },
+                "operationId": { "type": "string" }
+              },
+              "required": ["orderId", "outletId", "serviceDate", "items", "expiresAt"]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "inventory_confirm": {
+        "name": "inventory.confirm",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "command" },
+            "type": { "type": "string", "const": "inventory.confirm" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "orderId": { "type": "string", "minLength": 1 },
+                "operationId": { "type": "string" }
+              },
+              "required": ["orderId"]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "inventory_release": {
+        "name": "inventory.release",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "command" },
+            "type": { "type": "string", "const": "inventory.release" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "orderId": { "type": "string", "minLength": 1 },
+                "operationId": { "type": "string" }
+              },
+              "required": ["orderId"]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "inventory_reserved": {
+        "name": "inventory.reserved",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "event" },
+            "type": { "type": "string", "const": "inventory.reserved" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "orderId": { "type": "string" },
+                "reservationId": { "type": "string" },
+                "outletId": { "type": "string" },
+                "serviceDate": { "type": "string" },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "menuItemId": { "type": "string" },
+                      "name": { "type": "string" },
+                      "pricePaise": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "qty": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": ["menuItemId", "name", "pricePaise", "qty"]
+                  }
+                },
+                "totalPaise": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "state": { "type": "string", "const": "HELD" },
+                "expiresAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                }
+              },
+              "required": [
+                "orderId",
+                "reservationId",
+                "outletId",
+                "serviceDate",
+                "items",
+                "totalPaise",
+                "state",
+                "expiresAt"
+              ]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "inventory_confirmed": {
+        "name": "inventory.confirmed",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "event" },
+            "type": { "type": "string", "const": "inventory.confirmed" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "orderId": { "type": "string" },
+                "reservationId": { "type": "string" },
+                "state": { "type": "string", "const": "CONFIRMED" }
+              },
+              "required": ["orderId", "reservationId", "state"]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "inventory_released": {
+        "name": "inventory.released",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "event" },
+            "type": { "type": "string", "const": "inventory.released" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "orderId": { "type": "string" },
+                "reservationId": { "type": ["string", "null"] },
+                "state": { "type": "string", "const": "RELEASED" }
+              },
+              "required": ["orderId", "state"]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "inventory_reservation_failed": {
+        "name": "inventory.reservation_failed",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "event" },
+            "type": { "type": "string", "const": "inventory.reservation_failed" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "orderId": { "type": "string" },
+                "outletId": { "type": ["string", "null"] },
+                "reasonCode": {
+                  "type": "string",
+                  "enum": [
+                    "OUTLET_NOT_FOUND",
+                    "OUTLET_INACTIVE",
+                    "ITEM_NOT_FOUND",
+                    "ITEM_UNAVAILABLE",
+                    "INSUFFICIENT_STOCK",
+                    "ALREADY_RELEASED",
+                    "RESERVATION_EXPIRED",
+                    "RESERVATION_NOT_FOUND",
+                    "DUPLICATE_PAYLOAD_MISMATCH"
+                  ]
+                },
+                "message": { "type": "string" }
+              },
+              "required": ["orderId", "reasonCode", "message"]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "inventory_expired": {
+        "name": "inventory.expired",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "event" },
+            "type": { "type": "string", "const": "inventory.expired" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "orderId": { "type": "string" },
+                "reservationId": { "type": "string" }
+              },
+              "required": ["orderId", "reservationId"]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "outlet_updated": {
+        "name": "outlet.updated",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "event" },
+            "type": { "type": "string", "const": "outlet.updated" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "outletId": { "type": "string" },
+                "active": { "type": "boolean" },
+                "configVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+              },
+              "required": ["outletId", "active", "configVersion"]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "menu_availability_changed": {
+        "name": "menu.availability_changed",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "event" },
+            "type": { "type": "string", "const": "menu.availability_changed" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "outletId": { "type": "string" },
+                "menuItemId": { "type": "string" },
+                "isAvailable": { "type": "boolean" },
+                "version": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+              },
+              "required": ["outletId", "menuItemId", "isAvailable", "version"]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "slot_reserve": {
+        "name": "slot.reserve",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "command" },
+            "type": { "type": "string", "const": "slot.reserve" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "orderId": { "type": "string", "minLength": 1 },
+                "outletId": { "type": "string", "minLength": 1 },
+                "slotId": { "type": "string", "minLength": 1, "maxLength": 64 },
+                "expiresAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                "operationId": { "type": "string" }
+              },
+              "required": ["orderId", "outletId", "slotId", "expiresAt"]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "slot_confirm": {
+        "name": "slot.confirm",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "command" },
+            "type": { "type": "string", "const": "slot.confirm" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "orderId": { "type": "string", "minLength": 1 },
+                "operationId": { "type": "string" }
+              },
+              "required": ["orderId"]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "slot_release": {
+        "name": "slot.release",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "command" },
+            "type": { "type": "string", "const": "slot.release" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "orderId": { "type": "string", "minLength": 1 },
+                "operationId": { "type": "string" }
+              },
+              "required": ["orderId"]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "slot_reserved": {
+        "name": "slot.reserved",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "event" },
+            "type": { "type": "string", "const": "slot.reserved" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "orderId": { "type": "string" },
+                "reservationId": { "type": "string" },
+                "slotId": { "type": "string" },
+                "outletId": { "type": "string" },
+                "serviceDate": { "type": "string" },
+                "startsAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                "endsAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                "state": { "type": "string", "const": "HELD" },
+                "expiresAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                "operationId": { "type": ["string", "null"] }
+              },
+              "required": [
+                "orderId",
+                "reservationId",
+                "slotId",
+                "outletId",
+                "serviceDate",
+                "startsAt",
+                "endsAt",
+                "state",
+                "expiresAt"
+              ]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "slot_confirmed": {
+        "name": "slot.confirmed",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "event" },
+            "type": { "type": "string", "const": "slot.confirmed" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "orderId": { "type": "string" },
+                "reservationId": { "type": "string" },
+                "slotId": { "type": "string" },
+                "state": { "type": "string", "const": "CONFIRMED" }
+              },
+              "required": ["orderId", "reservationId", "slotId", "state"]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "slot_released": {
+        "name": "slot.released",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "event" },
+            "type": { "type": "string", "const": "slot.released" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "orderId": { "type": "string" },
+                "reservationId": { "type": ["string", "null"] },
+                "slotId": { "type": ["string", "null"] },
+                "state": { "type": "string", "const": "RELEASED" }
+              },
+              "required": ["orderId", "state"]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "slot_reservation_failed": {
+        "name": "slot.reservation_failed",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "event" },
+            "type": { "type": "string", "const": "slot.reservation_failed" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "orderId": { "type": "string" },
+                "slotId": { "type": ["string", "null"] },
+                "outletId": { "type": ["string", "null"] },
+                "reasonCode": {
+                  "type": "string",
+                  "enum": [
+                    "OUTLET_NOT_FOUND",
+                    "OUTLET_INACTIVE",
+                    "SLOT_NOT_FOUND",
+                    "SLOT_CLOSED",
+                    "SLOT_FULL",
+                    "SLOT_CUTOFF_PASSED",
+                    "ALREADY_RELEASED",
+                    "RESERVATION_EXPIRED",
+                    "RESERVATION_NOT_FOUND",
+                    "DUPLICATE_PAYLOAD_MISMATCH"
+                  ]
+                },
+                "message": { "type": "string" }
+              },
+              "required": ["orderId", "reasonCode", "message"]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "slot_expired": {
+        "name": "slot.expired",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "event" },
+            "type": { "type": "string", "const": "slot.expired" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "orderId": { "type": "string" },
+                "reservationId": { "type": "string" },
+                "slotId": { "type": "string" }
+              },
+              "required": ["orderId", "reservationId", "slotId"]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "slot_updated": {
+        "name": "slot.updated",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "event" },
+            "type": { "type": "string", "const": "slot.updated" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "slotId": { "type": "string" },
+                "outletId": { "type": "string" },
+                "serviceDate": { "type": "string" },
+                "capacity": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "held": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "booked": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "status": { "type": "string", "enum": ["open", "closed"] },
+                "version": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+              },
+              "required": [
+                "slotId",
+                "outletId",
+                "serviceDate",
+                "capacity",
+                "held",
+                "booked",
+                "status",
+                "version"
+              ]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "order_confirmed": {
+        "name": "order.confirmed",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "event" },
+            "type": { "type": "string", "const": "order.confirmed" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "orderId": { "type": "string" },
+                "userId": { "type": "string" },
+                "outletId": { "type": "string" },
+                "slotId": { "type": "string" },
+                "serviceDate": { "type": "string" },
+                "status": { "type": "string" },
+                "tokenNumber": {
+                  "anyOf": [
+                    { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                    { "type": "null" }
+                  ]
+                },
+                "totalPaise": {
+                  "anyOf": [
+                    { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    { "type": "null" }
+                  ]
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "menuItemId": { "type": "string" },
+                      "name": { "type": ["string", "null"] },
+                      "pricePaise": {
+                        "anyOf": [
+                          { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                          { "type": "null" }
+                        ]
+                      },
+                      "qty": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": ["menuItemId", "name", "pricePaise", "qty"]
+                  }
+                },
+                "failureReason": { "type": ["string", "null"] },
+                "version": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "slotStartsAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "slotEndsAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "paymentMethod": {
+                  "anyOf": [
+                    { "type": "string", "enum": ["PAY_AT_COUNTER", "ONLINE"] },
+                    { "type": "null" }
+                  ]
+                },
+                "paymentStatus": { "type": ["string", "null"] },
+                "createdAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "checkInAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "history": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "status": { "type": "string" },
+                          "at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": ["status", "at"]
+                      }
+                    },
+                    { "type": "null" }
+                  ]
+                }
+              },
+              "required": [
+                "orderId",
+                "userId",
+                "outletId",
+                "slotId",
+                "serviceDate",
+                "status",
+                "tokenNumber",
+                "totalPaise",
+                "items",
+                "version"
+              ]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "order_failed": {
+        "name": "order.failed",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "event" },
+            "type": { "type": "string", "const": "order.failed" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "orderId": { "type": "string" },
+                "userId": { "type": "string" },
+                "outletId": { "type": "string" },
+                "slotId": { "type": "string" },
+                "serviceDate": { "type": "string" },
+                "status": { "type": "string" },
+                "tokenNumber": {
+                  "anyOf": [
+                    { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                    { "type": "null" }
+                  ]
+                },
+                "totalPaise": {
+                  "anyOf": [
+                    { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    { "type": "null" }
+                  ]
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "menuItemId": { "type": "string" },
+                      "name": { "type": ["string", "null"] },
+                      "pricePaise": {
+                        "anyOf": [
+                          { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                          { "type": "null" }
+                        ]
+                      },
+                      "qty": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": ["menuItemId", "name", "pricePaise", "qty"]
+                  }
+                },
+                "failureReason": { "type": ["string", "null"] },
+                "version": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "slotStartsAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "slotEndsAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "paymentMethod": {
+                  "anyOf": [
+                    { "type": "string", "enum": ["PAY_AT_COUNTER", "ONLINE"] },
+                    { "type": "null" }
+                  ]
+                },
+                "paymentStatus": { "type": ["string", "null"] },
+                "createdAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "checkInAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "history": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "status": { "type": "string" },
+                          "at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": ["status", "at"]
+                      }
+                    },
+                    { "type": "null" }
+                  ]
+                }
+              },
+              "required": [
+                "orderId",
+                "userId",
+                "outletId",
+                "slotId",
+                "serviceDate",
+                "status",
+                "tokenNumber",
+                "totalPaise",
+                "items",
+                "version"
+              ]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "order_cancelled": {
+        "name": "order.cancelled",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "event" },
+            "type": { "type": "string", "const": "order.cancelled" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "orderId": { "type": "string" },
+                "userId": { "type": "string" },
+                "outletId": { "type": "string" },
+                "slotId": { "type": "string" },
+                "serviceDate": { "type": "string" },
+                "status": { "type": "string" },
+                "tokenNumber": {
+                  "anyOf": [
+                    { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                    { "type": "null" }
+                  ]
+                },
+                "totalPaise": {
+                  "anyOf": [
+                    { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    { "type": "null" }
+                  ]
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "menuItemId": { "type": "string" },
+                      "name": { "type": ["string", "null"] },
+                      "pricePaise": {
+                        "anyOf": [
+                          { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                          { "type": "null" }
+                        ]
+                      },
+                      "qty": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": ["menuItemId", "name", "pricePaise", "qty"]
+                  }
+                },
+                "failureReason": { "type": ["string", "null"] },
+                "version": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "slotStartsAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "slotEndsAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "paymentMethod": {
+                  "anyOf": [
+                    { "type": "string", "enum": ["PAY_AT_COUNTER", "ONLINE"] },
+                    { "type": "null" }
+                  ]
+                },
+                "paymentStatus": { "type": ["string", "null"] },
+                "createdAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "checkInAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "history": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "status": { "type": "string" },
+                          "at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": ["status", "at"]
+                      }
+                    },
+                    { "type": "null" }
+                  ]
+                }
+              },
+              "required": [
+                "orderId",
+                "userId",
+                "outletId",
+                "slotId",
+                "serviceDate",
+                "status",
+                "tokenNumber",
+                "totalPaise",
+                "items",
+                "version"
+              ]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "order_accepted": {
+        "name": "order.accepted",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "event" },
+            "type": { "type": "string", "const": "order.accepted" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "orderId": { "type": "string" },
+                "userId": { "type": "string" },
+                "outletId": { "type": "string" },
+                "slotId": { "type": "string" },
+                "serviceDate": { "type": "string" },
+                "status": { "type": "string" },
+                "tokenNumber": {
+                  "anyOf": [
+                    { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                    { "type": "null" }
+                  ]
+                },
+                "totalPaise": {
+                  "anyOf": [
+                    { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    { "type": "null" }
+                  ]
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "menuItemId": { "type": "string" },
+                      "name": { "type": ["string", "null"] },
+                      "pricePaise": {
+                        "anyOf": [
+                          { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                          { "type": "null" }
+                        ]
+                      },
+                      "qty": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": ["menuItemId", "name", "pricePaise", "qty"]
+                  }
+                },
+                "failureReason": { "type": ["string", "null"] },
+                "version": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "slotStartsAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "slotEndsAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "paymentMethod": {
+                  "anyOf": [
+                    { "type": "string", "enum": ["PAY_AT_COUNTER", "ONLINE"] },
+                    { "type": "null" }
+                  ]
+                },
+                "paymentStatus": { "type": ["string", "null"] },
+                "createdAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "checkInAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "history": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "status": { "type": "string" },
+                          "at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": ["status", "at"]
+                      }
+                    },
+                    { "type": "null" }
+                  ]
+                }
+              },
+              "required": [
+                "orderId",
+                "userId",
+                "outletId",
+                "slotId",
+                "serviceDate",
+                "status",
+                "tokenNumber",
+                "totalPaise",
+                "items",
+                "version"
+              ]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "order_preparing": {
+        "name": "order.preparing",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "event" },
+            "type": { "type": "string", "const": "order.preparing" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "orderId": { "type": "string" },
+                "userId": { "type": "string" },
+                "outletId": { "type": "string" },
+                "slotId": { "type": "string" },
+                "serviceDate": { "type": "string" },
+                "status": { "type": "string" },
+                "tokenNumber": {
+                  "anyOf": [
+                    { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                    { "type": "null" }
+                  ]
+                },
+                "totalPaise": {
+                  "anyOf": [
+                    { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    { "type": "null" }
+                  ]
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "menuItemId": { "type": "string" },
+                      "name": { "type": ["string", "null"] },
+                      "pricePaise": {
+                        "anyOf": [
+                          { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                          { "type": "null" }
+                        ]
+                      },
+                      "qty": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": ["menuItemId", "name", "pricePaise", "qty"]
+                  }
+                },
+                "failureReason": { "type": ["string", "null"] },
+                "version": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "slotStartsAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "slotEndsAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "paymentMethod": {
+                  "anyOf": [
+                    { "type": "string", "enum": ["PAY_AT_COUNTER", "ONLINE"] },
+                    { "type": "null" }
+                  ]
+                },
+                "paymentStatus": { "type": ["string", "null"] },
+                "createdAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "checkInAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "history": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "status": { "type": "string" },
+                          "at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": ["status", "at"]
+                      }
+                    },
+                    { "type": "null" }
+                  ]
+                }
+              },
+              "required": [
+                "orderId",
+                "userId",
+                "outletId",
+                "slotId",
+                "serviceDate",
+                "status",
+                "tokenNumber",
+                "totalPaise",
+                "items",
+                "version"
+              ]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "order_ready": {
+        "name": "order.ready",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "event" },
+            "type": { "type": "string", "const": "order.ready" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "orderId": { "type": "string" },
+                "userId": { "type": "string" },
+                "outletId": { "type": "string" },
+                "slotId": { "type": "string" },
+                "serviceDate": { "type": "string" },
+                "status": { "type": "string" },
+                "tokenNumber": {
+                  "anyOf": [
+                    { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                    { "type": "null" }
+                  ]
+                },
+                "totalPaise": {
+                  "anyOf": [
+                    { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    { "type": "null" }
+                  ]
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "menuItemId": { "type": "string" },
+                      "name": { "type": ["string", "null"] },
+                      "pricePaise": {
+                        "anyOf": [
+                          { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                          { "type": "null" }
+                        ]
+                      },
+                      "qty": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": ["menuItemId", "name", "pricePaise", "qty"]
+                  }
+                },
+                "failureReason": { "type": ["string", "null"] },
+                "version": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "slotStartsAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "slotEndsAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "paymentMethod": {
+                  "anyOf": [
+                    { "type": "string", "enum": ["PAY_AT_COUNTER", "ONLINE"] },
+                    { "type": "null" }
+                  ]
+                },
+                "paymentStatus": { "type": ["string", "null"] },
+                "createdAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "checkInAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "history": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "status": { "type": "string" },
+                          "at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": ["status", "at"]
+                      }
+                    },
+                    { "type": "null" }
+                  ]
+                }
+              },
+              "required": [
+                "orderId",
+                "userId",
+                "outletId",
+                "slotId",
+                "serviceDate",
+                "status",
+                "tokenNumber",
+                "totalPaise",
+                "items",
+                "version"
+              ]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "order_picked_up": {
+        "name": "order.picked_up",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "event" },
+            "type": { "type": "string", "const": "order.picked_up" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "orderId": { "type": "string" },
+                "userId": { "type": "string" },
+                "outletId": { "type": "string" },
+                "slotId": { "type": "string" },
+                "serviceDate": { "type": "string" },
+                "status": { "type": "string" },
+                "tokenNumber": {
+                  "anyOf": [
+                    { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                    { "type": "null" }
+                  ]
+                },
+                "totalPaise": {
+                  "anyOf": [
+                    { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    { "type": "null" }
+                  ]
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "menuItemId": { "type": "string" },
+                      "name": { "type": ["string", "null"] },
+                      "pricePaise": {
+                        "anyOf": [
+                          { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                          { "type": "null" }
+                        ]
+                      },
+                      "qty": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": ["menuItemId", "name", "pricePaise", "qty"]
+                  }
+                },
+                "failureReason": { "type": ["string", "null"] },
+                "version": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "slotStartsAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "slotEndsAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "paymentMethod": {
+                  "anyOf": [
+                    { "type": "string", "enum": ["PAY_AT_COUNTER", "ONLINE"] },
+                    { "type": "null" }
+                  ]
+                },
+                "paymentStatus": { "type": ["string", "null"] },
+                "createdAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "checkInAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "history": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "status": { "type": "string" },
+                          "at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": ["status", "at"]
+                      }
+                    },
+                    { "type": "null" }
+                  ]
+                }
+              },
+              "required": [
+                "orderId",
+                "userId",
+                "outletId",
+                "slotId",
+                "serviceDate",
+                "status",
+                "tokenNumber",
+                "totalPaise",
+                "items",
+                "version"
+              ]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "order_no_show": {
+        "name": "order.no_show",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "event" },
+            "type": { "type": "string", "const": "order.no_show" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "orderId": { "type": "string" },
+                "userId": { "type": "string" },
+                "outletId": { "type": "string" },
+                "slotId": { "type": "string" },
+                "serviceDate": { "type": "string" },
+                "status": { "type": "string" },
+                "tokenNumber": {
+                  "anyOf": [
+                    { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                    { "type": "null" }
+                  ]
+                },
+                "totalPaise": {
+                  "anyOf": [
+                    { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    { "type": "null" }
+                  ]
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "menuItemId": { "type": "string" },
+                      "name": { "type": ["string", "null"] },
+                      "pricePaise": {
+                        "anyOf": [
+                          { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                          { "type": "null" }
+                        ]
+                      },
+                      "qty": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": ["menuItemId", "name", "pricePaise", "qty"]
+                  }
+                },
+                "failureReason": { "type": ["string", "null"] },
+                "version": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "slotStartsAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "slotEndsAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "paymentMethod": {
+                  "anyOf": [
+                    { "type": "string", "enum": ["PAY_AT_COUNTER", "ONLINE"] },
+                    { "type": "null" }
+                  ]
+                },
+                "paymentStatus": { "type": ["string", "null"] },
+                "createdAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "checkInAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "history": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "status": { "type": "string" },
+                          "at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": ["status", "at"]
+                      }
+                    },
+                    { "type": "null" }
+                  ]
+                }
+              },
+              "required": [
+                "orderId",
+                "userId",
+                "outletId",
+                "slotId",
+                "serviceDate",
+                "status",
+                "tokenNumber",
+                "totalPaise",
+                "items",
+                "version"
+              ]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "payment_initiate": {
+        "name": "payment.initiate",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "command" },
+            "type": { "type": "string", "const": "payment.initiate" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "orderId": { "type": "string", "minLength": 1 },
+                "userId": { "type": "string", "minLength": 1 },
+                "outletId": { "type": "string", "minLength": 1 },
+                "amountPaise": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                "currency": { "type": "string", "const": "INR" },
+                "expiresAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                "operationId": { "type": "string" }
+              },
+              "required": ["orderId", "userId", "outletId", "amountPaise", "currency", "expiresAt"]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "payment_refund": {
+        "name": "payment.refund",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "command" },
+            "type": { "type": "string", "const": "payment.refund" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "orderId": { "type": "string", "minLength": 1 },
+                "reason": { "type": "string", "maxLength": 100 },
+                "operationId": { "type": "string" }
+              },
+              "required": ["orderId", "reason"]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "payment_initiated": {
+        "name": "payment.initiated",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "event" },
+            "type": { "type": "string", "const": "payment.initiated" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "orderId": { "type": "string" },
+                "attemptId": { "type": "string" },
+                "attemptNo": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "amountPaise": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "state": { "type": "string", "const": "CREATED" }
+              },
+              "required": ["orderId", "attemptId", "attemptNo", "amountPaise", "state"]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "payment_captured": {
+        "name": "payment.captured",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "event" },
+            "type": { "type": "string", "const": "payment.captured" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "orderId": { "type": "string" },
+                "attemptId": { "type": "string" },
+                "attemptNo": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "amountPaise": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "state": { "type": "string", "const": "CAPTURED" },
+                "outletId": { "type": ["string", "null"] }
+              },
+              "required": ["orderId", "attemptId", "attemptNo", "amountPaise", "state"]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "payment_failed": {
+        "name": "payment.failed",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "event" },
+            "type": { "type": "string", "const": "payment.failed" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "orderId": { "type": "string" },
+                "attemptId": { "type": "string" },
+                "attemptNo": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "reasonCode": { "type": "string" },
+                "message": { "type": "string", "maxLength": 300 }
+              },
+              "required": ["orderId", "attemptId", "attemptNo", "reasonCode", "message"]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "payment_unknown": {
+        "name": "payment.unknown",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "event" },
+            "type": { "type": "string", "const": "payment.unknown" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "orderId": { "type": "string" },
+                "attemptId": { "type": "string" },
+                "attemptNo": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "message": { "type": "string", "maxLength": 300 }
+              },
+              "required": ["orderId", "attemptId", "attemptNo", "message"]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "payment_refunded": {
+        "name": "payment.refunded",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "event" },
+            "type": { "type": "string", "const": "payment.refunded" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "orderId": { "type": "string" },
+                "refundId": { "type": "string" },
+                "amountPaise": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "state": { "type": "string", "const": "REFUNDED" }
+              },
+              "required": ["orderId", "refundId", "amountPaise", "state"]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      },
+      "payment_refund_failed": {
+        "name": "payment.refund_failed",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "messageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "producer": { "type": "string", "minLength": 1 },
+            "correlationId": { "type": "string", "minLength": 1 },
+            "causationId": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] },
+            "aggregateId": { "type": "string", "minLength": 1 },
+            "aggregateVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "kind": { "type": "string", "const": "event" },
+            "type": { "type": "string", "const": "payment.refund_failed" },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "orderId": { "type": "string" },
+                "refundId": { "type": "string" },
+                "reasonCode": { "type": "string" },
+                "message": { "type": "string", "maxLength": 300 }
+              },
+              "required": ["orderId", "refundId", "reasonCode", "message"]
+            }
+          },
+          "required": [
+            "messageId",
+            "version",
+            "occurredAt",
+            "producer",
+            "correlationId",
+            "aggregateId",
+            "aggregateVersion",
+            "kind",
+            "type",
+            "payload"
+          ]
+        }
+      }
+    }
+  }
+}

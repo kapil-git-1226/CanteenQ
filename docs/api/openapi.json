@@ -1,0 +1,3868 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CanteenQ gateway",
+    "version": "1.0.0",
+    "description": "Public gateway routes. Backend services also enforce role, ownership, and outlet scope."
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": ["gateway"],
+        "summary": "get /health",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {},
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "tags": ["auth"],
+        "summary": "post /auth/register",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+                  "email": { "type": "string" },
+                  "password": { "type": "string", "minLength": 8 },
+                  "rollNo": { "type": "string", "minLength": 1, "maxLength": 32 },
+                  "phone": { "type": "string", "pattern": "^\\+?[0-9]{10,13}$" }
+                },
+                "required": ["name", "email", "password"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "accessToken": { "type": "string" },
+                        "expiresIn": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "user": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string" },
+                            "name": { "type": "string" },
+                            "email": { "type": "string" },
+                            "role": { "type": "string", "enum": ["student", "staff", "admin"] },
+                            "outletId": { "type": ["string", "null"] },
+                            "rollNo": { "type": ["string", "null"] },
+                            "phone": { "type": ["string", "null"] },
+                            "isBlocked": { "type": "boolean" },
+                            "noShowCount": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "createdAt": { "type": "string" }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "email",
+                            "role",
+                            "outletId",
+                            "rollNo",
+                            "phone",
+                            "isBlocked",
+                            "noShowCount",
+                            "createdAt"
+                          ]
+                        }
+                      },
+                      "required": ["accessToken", "expiresIn", "user"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": ["auth"],
+        "summary": "post /auth/login",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": { "type": "string" },
+                  "password": { "type": "string", "minLength": 1, "maxLength": 200 }
+                },
+                "required": ["email", "password"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "accessToken": { "type": "string" },
+                        "expiresIn": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "user": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string" },
+                            "name": { "type": "string" },
+                            "email": { "type": "string" },
+                            "role": { "type": "string", "enum": ["student", "staff", "admin"] },
+                            "outletId": { "type": ["string", "null"] },
+                            "rollNo": { "type": ["string", "null"] },
+                            "phone": { "type": ["string", "null"] },
+                            "isBlocked": { "type": "boolean" },
+                            "noShowCount": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "createdAt": { "type": "string" }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "email",
+                            "role",
+                            "outletId",
+                            "rollNo",
+                            "phone",
+                            "isBlocked",
+                            "noShowCount",
+                            "createdAt"
+                          ]
+                        }
+                      },
+                      "required": ["accessToken", "expiresIn", "user"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "tags": ["auth"],
+        "summary": "post /auth/refresh",
+        "security": [{ "refreshCookie": [] }],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "accessToken": { "type": "string" },
+                        "expiresIn": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "user": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string" },
+                            "name": { "type": "string" },
+                            "email": { "type": "string" },
+                            "role": { "type": "string", "enum": ["student", "staff", "admin"] },
+                            "outletId": { "type": ["string", "null"] },
+                            "rollNo": { "type": ["string", "null"] },
+                            "phone": { "type": ["string", "null"] },
+                            "isBlocked": { "type": "boolean" },
+                            "noShowCount": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "createdAt": { "type": "string" }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "email",
+                            "role",
+                            "outletId",
+                            "rollNo",
+                            "phone",
+                            "isBlocked",
+                            "noShowCount",
+                            "createdAt"
+                          ]
+                        }
+                      },
+                      "required": ["accessToken", "expiresIn", "user"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": ["auth"],
+        "summary": "post /auth/logout",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {},
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "tags": ["auth"],
+        "summary": "get /auth/me",
+        "security": [{ "bearer": [] }],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {},
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users": {
+      "get": {
+        "tags": ["auth"],
+        "summary": "get /admin/users",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["student", "staff", "admin"] }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "default": 1, "type": "integer", "minimum": 1, "maximum": 10000 }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "default": 20, "type": "integer", "minimum": 1, "maximum": 100 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {},
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/staff": {
+      "post": {
+        "tags": ["auth"],
+        "summary": "post /admin/staff",
+        "security": [{ "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+                  "email": { "type": "string" },
+                  "password": { "type": "string", "minLength": 8 },
+                  "outletId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+                  "phone": { "type": "string", "pattern": "^\\+?[0-9]{10,13}$" }
+                },
+                "required": ["name", "email", "password", "outletId"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {},
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users/{id}/block": {
+      "patch": {
+        "tags": ["auth"],
+        "summary": "patch /admin/users/:id/block",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "blocked": { "type": "boolean" } },
+                "required": ["blocked"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {},
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/menu": {
+      "get": {
+        "tags": ["catalog"],
+        "summary": "get /public/menu",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "outlet": { "type": ["string", "null"] },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": { "type": "string" },
+                          "pricePaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": ["name", "pricePaise"]
+                      }
+                    }
+                  },
+                  "required": ["outlet", "items"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/outlets": {
+      "get": {
+        "tags": ["catalog"],
+        "summary": "get /outlets",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "default": 1, "type": "integer", "minimum": 1, "maximum": 10000 }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "default": 20, "type": "integer", "minimum": 1, "maximum": 100 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string" },
+                          "name": { "type": "string" },
+                          "location": { "type": "string" },
+                          "timezone": { "type": "string" },
+                          "openTime": { "type": "string" },
+                          "closeTime": { "type": "string" },
+                          "active": { "type": "boolean" },
+                          "configVersion": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "location",
+                          "timezone",
+                          "openTime",
+                          "closeTime",
+                          "active",
+                          "configVersion"
+                        ]
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["catalog"],
+        "summary": "post /outlets",
+        "security": [{ "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "outletId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+                  "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+                  "location": { "type": "string", "minLength": 2, "maxLength": 200 },
+                  "timezone": {
+                    "default": "Asia/Kolkata",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "openTime": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+                  "closeTime": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" }
+                },
+                "required": ["outletId", "name", "location", "openTime", "closeTime"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {},
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/outlets/{id}": {
+      "get": {
+        "tags": ["catalog"],
+        "summary": "get /outlets/:id",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {},
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": ["catalog"],
+        "summary": "patch /outlets/:id",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+                  "location": { "type": "string", "minLength": 2, "maxLength": 200 },
+                  "openTime": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+                  "closeTime": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+                  "active": { "type": "boolean" }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {},
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/outlets/{id}/menu": {
+      "get": {
+        "tags": ["catalog"],
+        "summary": "get /outlets/:id/menu",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["Breakfast", "Main Course", "Snacks", "Beverages"]
+            }
+          },
+          {
+            "name": "veg",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["true", "false"] }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 }
+          },
+          {
+            "name": "serviceDate",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "default": 1, "type": "integer", "minimum": 1, "maximum": 10000 }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "default": 20, "type": "integer", "minimum": 1, "maximum": 100 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string" },
+                          "outletId": { "type": "string" },
+                          "name": { "type": "string" },
+                          "description": { "type": "string" },
+                          "category": { "type": "string" },
+                          "imageUrl": { "type": ["string", "null"] },
+                          "pricePaise": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "isVeg": { "type": "boolean" },
+                          "isAvailable": { "type": "boolean" },
+                          "dailyStockLimit": {
+                            "anyOf": [
+                              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                              { "type": "null" }
+                            ]
+                          },
+                          "prepTimeMins": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "version": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "todayAvailable": {
+                            "anyOf": [
+                              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                              { "type": "null" }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "outletId",
+                          "name",
+                          "description",
+                          "category",
+                          "imageUrl",
+                          "pricePaise",
+                          "isVeg",
+                          "isAvailable",
+                          "dailyStockLimit",
+                          "prepTimeMins",
+                          "version"
+                        ]
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/menu": {
+      "post": {
+        "tags": ["catalog"],
+        "summary": "post /menu",
+        "security": [{ "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "outletId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+                  "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+                  "description": { "default": "", "type": "string", "maxLength": 500 },
+                  "category": {
+                    "type": "string",
+                    "enum": ["Breakfast", "Main Course", "Snacks", "Beverages"]
+                  },
+                  "imageUrl": {
+                    "anyOf": [
+                      { "type": "string", "const": "" },
+                      { "type": "string", "format": "uri" }
+                    ]
+                  },
+                  "pricePaise": { "type": "integer", "minimum": 0, "maximum": 10000000 },
+                  "isVeg": { "type": "boolean" },
+                  "prepTimeMins": { "type": "integer", "minimum": 0, "maximum": 180 },
+                  "dailyStockLimit": {
+                    "anyOf": [
+                      { "type": "integer", "minimum": 0, "maximum": 10000 },
+                      { "type": "null" }
+                    ]
+                  }
+                },
+                "required": ["outletId", "name", "category", "pricePaise", "isVeg", "prepTimeMins"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {},
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/menu/{id}": {
+      "patch": {
+        "tags": ["catalog"],
+        "summary": "patch /menu/:id",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+                  "description": { "type": "string", "maxLength": 500 },
+                  "category": {
+                    "type": "string",
+                    "enum": ["Breakfast", "Main Course", "Snacks", "Beverages"]
+                  },
+                  "imageUrl": {
+                    "anyOf": [
+                      { "type": "string", "const": "" },
+                      { "type": "string", "format": "uri" }
+                    ]
+                  },
+                  "pricePaise": { "type": "integer", "minimum": 0, "maximum": 10000000 },
+                  "isVeg": { "type": "boolean" },
+                  "prepTimeMins": { "type": "integer", "minimum": 0, "maximum": 180 },
+                  "dailyStockLimit": {
+                    "anyOf": [
+                      { "type": "integer", "minimum": 0, "maximum": 10000 },
+                      { "type": "null" }
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {},
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["catalog"],
+        "summary": "delete /menu/:id",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {},
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/menu/{id}/availability": {
+      "patch": {
+        "tags": ["catalog"],
+        "summary": "patch /menu/:id/availability",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "isAvailable": { "type": "boolean" } },
+                "required": ["isAvailable"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {},
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/menu/{id}/stock": {
+      "patch": {
+        "tags": ["catalog"],
+        "summary": "patch /menu/:id/stock",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "serviceDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+                  "newLimit": {
+                    "anyOf": [
+                      { "type": "integer", "minimum": 0, "maximum": 10000 },
+                      { "type": "null" }
+                    ]
+                  }
+                },
+                "required": ["newLimit"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {},
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/outlets/{id}/slots": {
+      "get": {
+        "tags": ["slot"],
+        "summary": "get /outlets/:id/slots",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string" },
+                          "outletId": { "type": "string" },
+                          "serviceDate": { "type": "string" },
+                          "startTime": { "type": "string" },
+                          "endTime": { "type": "string" },
+                          "startsAt": { "type": "string" },
+                          "endsAt": { "type": "string" },
+                          "bookingClosesAt": { "type": "string" },
+                          "capacity": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "held": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                          "booked": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "remaining": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "status": { "type": "string", "enum": ["open", "closed"] },
+                          "crowd": {
+                            "type": "string",
+                            "enum": ["quiet", "busy", "crowded", "full"]
+                          },
+                          "bookable": { "type": "boolean" },
+                          "unavailableReason": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": ["CLOSED", "FULL", "CUTOFF", "OUTLET_INACTIVE"]
+                              },
+                              { "type": "null" }
+                            ]
+                          },
+                          "version": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "outletId",
+                          "serviceDate",
+                          "startTime",
+                          "endTime",
+                          "startsAt",
+                          "endsAt",
+                          "bookingClosesAt",
+                          "capacity",
+                          "held",
+                          "booked",
+                          "remaining",
+                          "status",
+                          "crowd",
+                          "bookable",
+                          "unavailableReason",
+                          "version"
+                        ]
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/outlets/{id}/slot-config": {
+      "get": {
+        "tags": ["slot"],
+        "summary": "get /outlets/:id/slot-config",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "outletId": { "type": "string" },
+                        "openTime": { "type": "string" },
+                        "closeTime": { "type": "string" },
+                        "timezone": { "type": "string" },
+                        "outletActive": { "type": "boolean" },
+                        "durationMins": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "defaultCapacity": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "cutoffMins": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "version": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                      },
+                      "required": [
+                        "outletId",
+                        "openTime",
+                        "closeTime",
+                        "timezone",
+                        "outletActive",
+                        "durationMins",
+                        "defaultCapacity",
+                        "cutoffMins",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["slot"],
+        "summary": "put /outlets/:id/slot-config",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "durationMins": { "type": "integer", "minimum": 10, "maximum": 120 },
+                  "defaultCapacity": { "type": "integer", "minimum": 1, "maximum": 500 },
+                  "cutoffMins": { "type": "integer", "minimum": 0, "maximum": 120 }
+                },
+                "required": ["durationMins", "defaultCapacity", "cutoffMins"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {},
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/outlets/{id}/slots/generate": {
+      "post": {
+        "tags": ["slot"],
+        "summary": "post /outlets/:id/slots/generate",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "days": { "default": 2, "type": "integer", "minimum": 1, "maximum": 7 }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {},
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/slots/{id}": {
+      "patch": {
+        "tags": ["slot"],
+        "summary": "patch /slots/:id",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "capacity": { "type": "integer", "minimum": 1, "maximum": 500 },
+                  "status": { "type": "string", "enum": ["open", "closed"] }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {},
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders": {
+      "post": {
+        "tags": ["order"],
+        "summary": "post /orders",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "outletId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+                  "slotId": { "type": "string", "pattern": "^[0-9a-f]{24}$" },
+                  "items": {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "menuItemId": { "type": "string", "minLength": 1, "maxLength": 64 },
+                        "qty": { "type": "integer", "minimum": 1, "maximum": 10 }
+                      },
+                      "required": ["menuItemId", "qty"]
+                    }
+                  },
+                  "paymentMethod": { "type": "string", "enum": ["PAY_AT_COUNTER", "ONLINE"] }
+                },
+                "required": ["outletId", "slotId", "items", "paymentMethod"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted for asynchronous processing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "orderId": { "type": "string" },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "PENDING_CHECKOUT",
+                            "COMPENSATING",
+                            "FAILED",
+                            "PLACED",
+                            "CANCEL_PENDING",
+                            "CANCELLED",
+                            "ACCEPTED",
+                            "PREPARING",
+                            "READY",
+                            "PICKED_UP",
+                            "NO_SHOW"
+                          ]
+                        },
+                        "statusUrl": { "type": "string" }
+                      },
+                      "required": ["orderId", "status", "statusUrl"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/mine": {
+      "get": {
+        "tags": ["order"],
+        "summary": "get /orders/mine",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "default": 1, "type": "integer", "minimum": 1, "maximum": 10000 }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "default": 20, "type": "integer", "minimum": 1, "maximum": 100 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string" },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "PENDING_CHECKOUT",
+                              "COMPENSATING",
+                              "FAILED",
+                              "PLACED",
+                              "CANCEL_PENDING",
+                              "CANCELLED",
+                              "ACCEPTED",
+                              "PREPARING",
+                              "READY",
+                              "PICKED_UP",
+                              "NO_SHOW"
+                            ]
+                          },
+                          "outletId": { "type": "string" },
+                          "slotId": { "type": "string" },
+                          "serviceDate": { "type": "string" },
+                          "slotStartsAt": { "type": "string" },
+                          "slotEndsAt": { "type": "string" },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "menuItemId": { "type": "string" },
+                                "name": { "type": ["string", "null"] },
+                                "pricePaise": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "qty": {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": ["menuItemId", "name", "pricePaise", "qty"]
+                            }
+                          },
+                          "totalPaise": {
+                            "anyOf": [
+                              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                              { "type": "null" }
+                            ]
+                          },
+                          "tokenNumber": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              { "type": "null" }
+                            ]
+                          },
+                          "paymentMethod": {
+                            "type": "string",
+                            "enum": ["PAY_AT_COUNTER", "ONLINE"]
+                          },
+                          "paymentStatus": { "type": "string" },
+                          "failureReason": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "SLOT_FULL",
+                                  "SLOT_CLOSED",
+                                  "SLOT_CUTOFF_PASSED",
+                                  "SLOT_NOT_FOUND",
+                                  "OUTLET_NOT_FOUND",
+                                  "OUTLET_INACTIVE",
+                                  "ITEM_NOT_FOUND",
+                                  "ITEM_UNAVAILABLE",
+                                  "INSUFFICIENT_STOCK",
+                                  "RESERVATION_EXPIRED",
+                                  "CHECKOUT_TIMEOUT",
+                                  "UNKNOWN"
+                                ]
+                              },
+                              { "type": "null" }
+                            ]
+                          },
+                          "pickupCode": { "type": ["string", "null"] },
+                          "history": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "PENDING_CHECKOUT",
+                                    "COMPENSATING",
+                                    "FAILED",
+                                    "PLACED",
+                                    "CANCEL_PENDING",
+                                    "CANCELLED",
+                                    "ACCEPTED",
+                                    "PREPARING",
+                                    "READY",
+                                    "PICKED_UP",
+                                    "NO_SHOW"
+                                  ]
+                                },
+                                "at": { "type": "string" },
+                                "note": { "type": ["string", "null"] }
+                              },
+                              "required": ["status", "at", "note"]
+                            }
+                          },
+                          "canCancel": { "type": "boolean" },
+                          "paymentRecorded": { "type": "boolean" },
+                          "checkInAt": { "type": ["string", "null"] },
+                          "readyAt": { "type": ["string", "null"] },
+                          "pickedUpAt": { "type": ["string", "null"] },
+                          "version": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "createdAt": { "type": "string" }
+                        },
+                        "required": [
+                          "id",
+                          "status",
+                          "outletId",
+                          "slotId",
+                          "serviceDate",
+                          "slotStartsAt",
+                          "slotEndsAt",
+                          "items",
+                          "totalPaise",
+                          "tokenNumber",
+                          "paymentMethod",
+                          "paymentStatus",
+                          "failureReason",
+                          "pickupCode",
+                          "history",
+                          "canCancel",
+                          "paymentRecorded",
+                          "checkInAt",
+                          "readyAt",
+                          "pickedUpAt",
+                          "version",
+                          "createdAt"
+                        ]
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{id}": {
+      "get": {
+        "tags": ["order"],
+        "summary": "get /orders/:id",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "order": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string" },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "PENDING_CHECKOUT",
+                                "COMPENSATING",
+                                "FAILED",
+                                "PLACED",
+                                "CANCEL_PENDING",
+                                "CANCELLED",
+                                "ACCEPTED",
+                                "PREPARING",
+                                "READY",
+                                "PICKED_UP",
+                                "NO_SHOW"
+                              ]
+                            },
+                            "outletId": { "type": "string" },
+                            "slotId": { "type": "string" },
+                            "serviceDate": { "type": "string" },
+                            "slotStartsAt": { "type": "string" },
+                            "slotEndsAt": { "type": "string" },
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "menuItemId": { "type": "string" },
+                                  "name": { "type": ["string", "null"] },
+                                  "pricePaise": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "qty": {
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": ["menuItemId", "name", "pricePaise", "qty"]
+                              }
+                            },
+                            "totalPaise": {
+                              "anyOf": [
+                                { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                { "type": "null" }
+                              ]
+                            },
+                            "tokenNumber": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "paymentMethod": {
+                              "type": "string",
+                              "enum": ["PAY_AT_COUNTER", "ONLINE"]
+                            },
+                            "paymentStatus": { "type": "string" },
+                            "failureReason": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "SLOT_FULL",
+                                    "SLOT_CLOSED",
+                                    "SLOT_CUTOFF_PASSED",
+                                    "SLOT_NOT_FOUND",
+                                    "OUTLET_NOT_FOUND",
+                                    "OUTLET_INACTIVE",
+                                    "ITEM_NOT_FOUND",
+                                    "ITEM_UNAVAILABLE",
+                                    "INSUFFICIENT_STOCK",
+                                    "RESERVATION_EXPIRED",
+                                    "CHECKOUT_TIMEOUT",
+                                    "UNKNOWN"
+                                  ]
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "pickupCode": { "type": ["string", "null"] },
+                            "history": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "status": {
+                                    "type": "string",
+                                    "enum": [
+                                      "PENDING_CHECKOUT",
+                                      "COMPENSATING",
+                                      "FAILED",
+                                      "PLACED",
+                                      "CANCEL_PENDING",
+                                      "CANCELLED",
+                                      "ACCEPTED",
+                                      "PREPARING",
+                                      "READY",
+                                      "PICKED_UP",
+                                      "NO_SHOW"
+                                    ]
+                                  },
+                                  "at": { "type": "string" },
+                                  "note": { "type": ["string", "null"] }
+                                },
+                                "required": ["status", "at", "note"]
+                              }
+                            },
+                            "canCancel": { "type": "boolean" },
+                            "paymentRecorded": { "type": "boolean" },
+                            "checkInAt": { "type": ["string", "null"] },
+                            "readyAt": { "type": ["string", "null"] },
+                            "pickedUpAt": { "type": ["string", "null"] },
+                            "version": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "createdAt": { "type": "string" }
+                          },
+                          "required": [
+                            "id",
+                            "status",
+                            "outletId",
+                            "slotId",
+                            "serviceDate",
+                            "slotStartsAt",
+                            "slotEndsAt",
+                            "items",
+                            "totalPaise",
+                            "tokenNumber",
+                            "paymentMethod",
+                            "paymentStatus",
+                            "failureReason",
+                            "pickupCode",
+                            "history",
+                            "canCancel",
+                            "paymentRecorded",
+                            "checkInAt",
+                            "readyAt",
+                            "pickedUpAt",
+                            "version",
+                            "createdAt"
+                          ]
+                        }
+                      },
+                      "required": ["order"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{id}/cancel": {
+      "post": {
+        "tags": ["order"],
+        "summary": "post /orders/:id/cancel",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted for asynchronous processing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "order": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string" },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "PENDING_CHECKOUT",
+                                "COMPENSATING",
+                                "FAILED",
+                                "PLACED",
+                                "CANCEL_PENDING",
+                                "CANCELLED",
+                                "ACCEPTED",
+                                "PREPARING",
+                                "READY",
+                                "PICKED_UP",
+                                "NO_SHOW"
+                              ]
+                            },
+                            "outletId": { "type": "string" },
+                            "slotId": { "type": "string" },
+                            "serviceDate": { "type": "string" },
+                            "slotStartsAt": { "type": "string" },
+                            "slotEndsAt": { "type": "string" },
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "menuItemId": { "type": "string" },
+                                  "name": { "type": ["string", "null"] },
+                                  "pricePaise": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "qty": {
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": ["menuItemId", "name", "pricePaise", "qty"]
+                              }
+                            },
+                            "totalPaise": {
+                              "anyOf": [
+                                { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                { "type": "null" }
+                              ]
+                            },
+                            "tokenNumber": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "paymentMethod": {
+                              "type": "string",
+                              "enum": ["PAY_AT_COUNTER", "ONLINE"]
+                            },
+                            "paymentStatus": { "type": "string" },
+                            "failureReason": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "SLOT_FULL",
+                                    "SLOT_CLOSED",
+                                    "SLOT_CUTOFF_PASSED",
+                                    "SLOT_NOT_FOUND",
+                                    "OUTLET_NOT_FOUND",
+                                    "OUTLET_INACTIVE",
+                                    "ITEM_NOT_FOUND",
+                                    "ITEM_UNAVAILABLE",
+                                    "INSUFFICIENT_STOCK",
+                                    "RESERVATION_EXPIRED",
+                                    "CHECKOUT_TIMEOUT",
+                                    "UNKNOWN"
+                                  ]
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "pickupCode": { "type": ["string", "null"] },
+                            "history": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "status": {
+                                    "type": "string",
+                                    "enum": [
+                                      "PENDING_CHECKOUT",
+                                      "COMPENSATING",
+                                      "FAILED",
+                                      "PLACED",
+                                      "CANCEL_PENDING",
+                                      "CANCELLED",
+                                      "ACCEPTED",
+                                      "PREPARING",
+                                      "READY",
+                                      "PICKED_UP",
+                                      "NO_SHOW"
+                                    ]
+                                  },
+                                  "at": { "type": "string" },
+                                  "note": { "type": ["string", "null"] }
+                                },
+                                "required": ["status", "at", "note"]
+                              }
+                            },
+                            "canCancel": { "type": "boolean" },
+                            "paymentRecorded": { "type": "boolean" },
+                            "checkInAt": { "type": ["string", "null"] },
+                            "readyAt": { "type": ["string", "null"] },
+                            "pickedUpAt": { "type": ["string", "null"] },
+                            "version": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "createdAt": { "type": "string" }
+                          },
+                          "required": [
+                            "id",
+                            "status",
+                            "outletId",
+                            "slotId",
+                            "serviceDate",
+                            "slotStartsAt",
+                            "slotEndsAt",
+                            "items",
+                            "totalPaise",
+                            "tokenNumber",
+                            "paymentMethod",
+                            "paymentStatus",
+                            "failureReason",
+                            "pickupCode",
+                            "history",
+                            "canCancel",
+                            "paymentRecorded",
+                            "checkInAt",
+                            "readyAt",
+                            "pickedUpAt",
+                            "version",
+                            "createdAt"
+                          ]
+                        }
+                      },
+                      "required": ["order"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{id}/status": {
+      "patch": {
+        "tags": ["order"],
+        "summary": "patch /orders/:id/status",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": { "type": "string", "enum": ["ACCEPTED", "PREPARING", "READY"] },
+                  "expectedVersion": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": ["status", "expectedVersion"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "order": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string" },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "PENDING_CHECKOUT",
+                                "COMPENSATING",
+                                "FAILED",
+                                "PLACED",
+                                "CANCEL_PENDING",
+                                "CANCELLED",
+                                "ACCEPTED",
+                                "PREPARING",
+                                "READY",
+                                "PICKED_UP",
+                                "NO_SHOW"
+                              ]
+                            },
+                            "outletId": { "type": "string" },
+                            "slotId": { "type": "string" },
+                            "serviceDate": { "type": "string" },
+                            "slotStartsAt": { "type": "string" },
+                            "slotEndsAt": { "type": "string" },
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "menuItemId": { "type": "string" },
+                                  "name": { "type": ["string", "null"] },
+                                  "pricePaise": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "qty": {
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": ["menuItemId", "name", "pricePaise", "qty"]
+                              }
+                            },
+                            "totalPaise": {
+                              "anyOf": [
+                                { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                { "type": "null" }
+                              ]
+                            },
+                            "tokenNumber": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "paymentMethod": {
+                              "type": "string",
+                              "enum": ["PAY_AT_COUNTER", "ONLINE"]
+                            },
+                            "paymentStatus": { "type": "string" },
+                            "failureReason": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "SLOT_FULL",
+                                    "SLOT_CLOSED",
+                                    "SLOT_CUTOFF_PASSED",
+                                    "SLOT_NOT_FOUND",
+                                    "OUTLET_NOT_FOUND",
+                                    "OUTLET_INACTIVE",
+                                    "ITEM_NOT_FOUND",
+                                    "ITEM_UNAVAILABLE",
+                                    "INSUFFICIENT_STOCK",
+                                    "RESERVATION_EXPIRED",
+                                    "CHECKOUT_TIMEOUT",
+                                    "UNKNOWN"
+                                  ]
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "pickupCode": { "type": ["string", "null"] },
+                            "history": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "status": {
+                                    "type": "string",
+                                    "enum": [
+                                      "PENDING_CHECKOUT",
+                                      "COMPENSATING",
+                                      "FAILED",
+                                      "PLACED",
+                                      "CANCEL_PENDING",
+                                      "CANCELLED",
+                                      "ACCEPTED",
+                                      "PREPARING",
+                                      "READY",
+                                      "PICKED_UP",
+                                      "NO_SHOW"
+                                    ]
+                                  },
+                                  "at": { "type": "string" },
+                                  "note": { "type": ["string", "null"] }
+                                },
+                                "required": ["status", "at", "note"]
+                              }
+                            },
+                            "canCancel": { "type": "boolean" },
+                            "paymentRecorded": { "type": "boolean" },
+                            "checkInAt": { "type": ["string", "null"] },
+                            "readyAt": { "type": ["string", "null"] },
+                            "pickedUpAt": { "type": ["string", "null"] },
+                            "version": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "createdAt": { "type": "string" }
+                          },
+                          "required": [
+                            "id",
+                            "status",
+                            "outletId",
+                            "slotId",
+                            "serviceDate",
+                            "slotStartsAt",
+                            "slotEndsAt",
+                            "items",
+                            "totalPaise",
+                            "tokenNumber",
+                            "paymentMethod",
+                            "paymentStatus",
+                            "failureReason",
+                            "pickupCode",
+                            "history",
+                            "canCancel",
+                            "paymentRecorded",
+                            "checkInAt",
+                            "readyAt",
+                            "pickedUpAt",
+                            "version",
+                            "createdAt"
+                          ]
+                        }
+                      },
+                      "required": ["order"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{id}/check-in": {
+      "post": {
+        "tags": ["order"],
+        "summary": "post /orders/:id/check-in",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {},
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/orders": {
+      "get": {
+        "tags": ["order"],
+        "summary": "get /staff/orders",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          {
+            "name": "outletId",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" }
+          },
+          {
+            "name": "serviceDate",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+          },
+          {
+            "name": "slotId",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^[0-9a-f]{24}$" }
+          },
+          { "name": "status", "in": "query", "required": false, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string" },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "PENDING_CHECKOUT",
+                              "COMPENSATING",
+                              "FAILED",
+                              "PLACED",
+                              "CANCEL_PENDING",
+                              "CANCELLED",
+                              "ACCEPTED",
+                              "PREPARING",
+                              "READY",
+                              "PICKED_UP",
+                              "NO_SHOW"
+                            ]
+                          },
+                          "outletId": { "type": "string" },
+                          "slotId": { "type": "string" },
+                          "serviceDate": { "type": "string" },
+                          "slotStartsAt": { "type": "string" },
+                          "slotEndsAt": { "type": "string" },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "menuItemId": { "type": "string" },
+                                "name": { "type": ["string", "null"] },
+                                "pricePaise": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "qty": {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": ["menuItemId", "name", "pricePaise", "qty"]
+                            }
+                          },
+                          "totalPaise": {
+                            "anyOf": [
+                              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                              { "type": "null" }
+                            ]
+                          },
+                          "tokenNumber": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              { "type": "null" }
+                            ]
+                          },
+                          "paymentMethod": {
+                            "type": "string",
+                            "enum": ["PAY_AT_COUNTER", "ONLINE"]
+                          },
+                          "paymentStatus": { "type": "string" },
+                          "failureReason": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "SLOT_FULL",
+                                  "SLOT_CLOSED",
+                                  "SLOT_CUTOFF_PASSED",
+                                  "SLOT_NOT_FOUND",
+                                  "OUTLET_NOT_FOUND",
+                                  "OUTLET_INACTIVE",
+                                  "ITEM_NOT_FOUND",
+                                  "ITEM_UNAVAILABLE",
+                                  "INSUFFICIENT_STOCK",
+                                  "RESERVATION_EXPIRED",
+                                  "CHECKOUT_TIMEOUT",
+                                  "UNKNOWN"
+                                ]
+                              },
+                              { "type": "null" }
+                            ]
+                          },
+                          "pickupCode": { "type": ["string", "null"] },
+                          "history": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "PENDING_CHECKOUT",
+                                    "COMPENSATING",
+                                    "FAILED",
+                                    "PLACED",
+                                    "CANCEL_PENDING",
+                                    "CANCELLED",
+                                    "ACCEPTED",
+                                    "PREPARING",
+                                    "READY",
+                                    "PICKED_UP",
+                                    "NO_SHOW"
+                                  ]
+                                },
+                                "at": { "type": "string" },
+                                "note": { "type": ["string", "null"] }
+                              },
+                              "required": ["status", "at", "note"]
+                            }
+                          },
+                          "canCancel": { "type": "boolean" },
+                          "paymentRecorded": { "type": "boolean" },
+                          "checkInAt": { "type": ["string", "null"] },
+                          "readyAt": { "type": ["string", "null"] },
+                          "pickedUpAt": { "type": ["string", "null"] },
+                          "version": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "createdAt": { "type": "string" }
+                        },
+                        "required": [
+                          "id",
+                          "status",
+                          "outletId",
+                          "slotId",
+                          "serviceDate",
+                          "slotStartsAt",
+                          "slotEndsAt",
+                          "items",
+                          "totalPaise",
+                          "tokenNumber",
+                          "paymentMethod",
+                          "paymentStatus",
+                          "failureReason",
+                          "pickupCode",
+                          "history",
+                          "canCancel",
+                          "paymentRecorded",
+                          "checkInAt",
+                          "readyAt",
+                          "pickedUpAt",
+                          "version",
+                          "createdAt"
+                        ]
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/orders/verify-pickup": {
+      "post": {
+        "tags": ["order"],
+        "summary": "post /staff/orders/verify-pickup",
+        "security": [{ "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "outletId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+                  "serviceDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+                  "token": { "type": "integer", "minimum": 1, "maximum": 100000 },
+                  "code": { "type": "string", "pattern": "^[0-9A-Z]{24}$" }
+                },
+                "required": ["outletId"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {},
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/orders/{id}/pickup": {
+      "post": {
+        "tags": ["order"],
+        "summary": "post /staff/orders/:id/pickup",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "expectedVersion": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "code": { "type": "string", "pattern": "^[0-9A-Z]{24}$" },
+                  "token": { "type": "integer", "minimum": 1, "maximum": 100000 }
+                },
+                "required": ["expectedVersion"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "order": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string" },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "PENDING_CHECKOUT",
+                                "COMPENSATING",
+                                "FAILED",
+                                "PLACED",
+                                "CANCEL_PENDING",
+                                "CANCELLED",
+                                "ACCEPTED",
+                                "PREPARING",
+                                "READY",
+                                "PICKED_UP",
+                                "NO_SHOW"
+                              ]
+                            },
+                            "outletId": { "type": "string" },
+                            "slotId": { "type": "string" },
+                            "serviceDate": { "type": "string" },
+                            "slotStartsAt": { "type": "string" },
+                            "slotEndsAt": { "type": "string" },
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "menuItemId": { "type": "string" },
+                                  "name": { "type": ["string", "null"] },
+                                  "pricePaise": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "qty": {
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": ["menuItemId", "name", "pricePaise", "qty"]
+                              }
+                            },
+                            "totalPaise": {
+                              "anyOf": [
+                                { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                { "type": "null" }
+                              ]
+                            },
+                            "tokenNumber": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "paymentMethod": {
+                              "type": "string",
+                              "enum": ["PAY_AT_COUNTER", "ONLINE"]
+                            },
+                            "paymentStatus": { "type": "string" },
+                            "failureReason": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "SLOT_FULL",
+                                    "SLOT_CLOSED",
+                                    "SLOT_CUTOFF_PASSED",
+                                    "SLOT_NOT_FOUND",
+                                    "OUTLET_NOT_FOUND",
+                                    "OUTLET_INACTIVE",
+                                    "ITEM_NOT_FOUND",
+                                    "ITEM_UNAVAILABLE",
+                                    "INSUFFICIENT_STOCK",
+                                    "RESERVATION_EXPIRED",
+                                    "CHECKOUT_TIMEOUT",
+                                    "UNKNOWN"
+                                  ]
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "pickupCode": { "type": ["string", "null"] },
+                            "history": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "status": {
+                                    "type": "string",
+                                    "enum": [
+                                      "PENDING_CHECKOUT",
+                                      "COMPENSATING",
+                                      "FAILED",
+                                      "PLACED",
+                                      "CANCEL_PENDING",
+                                      "CANCELLED",
+                                      "ACCEPTED",
+                                      "PREPARING",
+                                      "READY",
+                                      "PICKED_UP",
+                                      "NO_SHOW"
+                                    ]
+                                  },
+                                  "at": { "type": "string" },
+                                  "note": { "type": ["string", "null"] }
+                                },
+                                "required": ["status", "at", "note"]
+                              }
+                            },
+                            "canCancel": { "type": "boolean" },
+                            "paymentRecorded": { "type": "boolean" },
+                            "checkInAt": { "type": ["string", "null"] },
+                            "readyAt": { "type": ["string", "null"] },
+                            "pickedUpAt": { "type": ["string", "null"] },
+                            "version": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "createdAt": { "type": "string" }
+                          },
+                          "required": [
+                            "id",
+                            "status",
+                            "outletId",
+                            "slotId",
+                            "serviceDate",
+                            "slotStartsAt",
+                            "slotEndsAt",
+                            "items",
+                            "totalPaise",
+                            "tokenNumber",
+                            "paymentMethod",
+                            "paymentStatus",
+                            "failureReason",
+                            "pickupCode",
+                            "history",
+                            "canCancel",
+                            "paymentRecorded",
+                            "checkInAt",
+                            "readyAt",
+                            "pickedUpAt",
+                            "version",
+                            "createdAt"
+                          ]
+                        }
+                      },
+                      "required": ["order"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/orders/{id}/counter-payment": {
+      "post": {
+        "tags": ["order"],
+        "summary": "post /staff/orders/:id/counter-payment",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "expectedVersion": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": ["expectedVersion"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "order": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string" },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "PENDING_CHECKOUT",
+                                "COMPENSATING",
+                                "FAILED",
+                                "PLACED",
+                                "CANCEL_PENDING",
+                                "CANCELLED",
+                                "ACCEPTED",
+                                "PREPARING",
+                                "READY",
+                                "PICKED_UP",
+                                "NO_SHOW"
+                              ]
+                            },
+                            "outletId": { "type": "string" },
+                            "slotId": { "type": "string" },
+                            "serviceDate": { "type": "string" },
+                            "slotStartsAt": { "type": "string" },
+                            "slotEndsAt": { "type": "string" },
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "menuItemId": { "type": "string" },
+                                  "name": { "type": ["string", "null"] },
+                                  "pricePaise": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "qty": {
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": ["menuItemId", "name", "pricePaise", "qty"]
+                              }
+                            },
+                            "totalPaise": {
+                              "anyOf": [
+                                { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                { "type": "null" }
+                              ]
+                            },
+                            "tokenNumber": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "paymentMethod": {
+                              "type": "string",
+                              "enum": ["PAY_AT_COUNTER", "ONLINE"]
+                            },
+                            "paymentStatus": { "type": "string" },
+                            "failureReason": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "SLOT_FULL",
+                                    "SLOT_CLOSED",
+                                    "SLOT_CUTOFF_PASSED",
+                                    "SLOT_NOT_FOUND",
+                                    "OUTLET_NOT_FOUND",
+                                    "OUTLET_INACTIVE",
+                                    "ITEM_NOT_FOUND",
+                                    "ITEM_UNAVAILABLE",
+                                    "INSUFFICIENT_STOCK",
+                                    "RESERVATION_EXPIRED",
+                                    "CHECKOUT_TIMEOUT",
+                                    "UNKNOWN"
+                                  ]
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "pickupCode": { "type": ["string", "null"] },
+                            "history": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "status": {
+                                    "type": "string",
+                                    "enum": [
+                                      "PENDING_CHECKOUT",
+                                      "COMPENSATING",
+                                      "FAILED",
+                                      "PLACED",
+                                      "CANCEL_PENDING",
+                                      "CANCELLED",
+                                      "ACCEPTED",
+                                      "PREPARING",
+                                      "READY",
+                                      "PICKED_UP",
+                                      "NO_SHOW"
+                                    ]
+                                  },
+                                  "at": { "type": "string" },
+                                  "note": { "type": ["string", "null"] }
+                                },
+                                "required": ["status", "at", "note"]
+                              }
+                            },
+                            "canCancel": { "type": "boolean" },
+                            "paymentRecorded": { "type": "boolean" },
+                            "checkInAt": { "type": ["string", "null"] },
+                            "readyAt": { "type": ["string", "null"] },
+                            "pickedUpAt": { "type": ["string", "null"] },
+                            "version": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "createdAt": { "type": "string" }
+                          },
+                          "required": [
+                            "id",
+                            "status",
+                            "outletId",
+                            "slotId",
+                            "serviceDate",
+                            "slotStartsAt",
+                            "slotEndsAt",
+                            "items",
+                            "totalPaise",
+                            "tokenNumber",
+                            "paymentMethod",
+                            "paymentStatus",
+                            "failureReason",
+                            "pickupCode",
+                            "history",
+                            "canCancel",
+                            "paymentRecorded",
+                            "checkInAt",
+                            "readyAt",
+                            "pickedUpAt",
+                            "version",
+                            "createdAt"
+                          ]
+                        }
+                      },
+                      "required": ["order"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/orders/{orderId}": {
+      "get": {
+        "tags": ["payment"],
+        "summary": "get /payments/orders/:orderId",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          { "name": "orderId", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {},
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/orders/{orderId}/retry": {
+      "post": {
+        "tags": ["payment"],
+        "summary": "post /payments/orders/:orderId/retry",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          { "name": "orderId", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted for asynchronous processing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {},
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/webhook": {
+      "post": {
+        "tags": ["payment"],
+        "summary": "post /payments/webhook",
+        "security": [{ "webhookSignature": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "type": "object", "properties": {}, "additionalProperties": {} }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {},
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/analytics/overview": {
+      "get": {
+        "tags": ["analytics"],
+        "summary": "get /admin/analytics/overview",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          {
+            "name": "outletId",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+          },
+          {
+            "name": "data",
+            "in": "query",
+            "required": false,
+            "schema": { "default": "all", "type": "string", "enum": ["all", "real", "demo"] }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "default": 10, "type": "integer", "minimum": 1, "maximum": 50 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {},
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/analytics/peak-hours": {
+      "get": {
+        "tags": ["analytics"],
+        "summary": "get /admin/analytics/peak-hours",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          {
+            "name": "outletId",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+          },
+          {
+            "name": "data",
+            "in": "query",
+            "required": false,
+            "schema": { "default": "all", "type": "string", "enum": ["all", "real", "demo"] }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "default": 10, "type": "integer", "minimum": 1, "maximum": 50 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {},
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/analytics/top-items": {
+      "get": {
+        "tags": ["analytics"],
+        "summary": "get /admin/analytics/top-items",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          {
+            "name": "outletId",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+          },
+          {
+            "name": "data",
+            "in": "query",
+            "required": false,
+            "schema": { "default": "all", "type": "string", "enum": ["all", "real", "demo"] }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "default": 10, "type": "integer", "minimum": 1, "maximum": 50 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {},
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/analytics/wait-times": {
+      "get": {
+        "tags": ["analytics"],
+        "summary": "get /admin/analytics/wait-times",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          {
+            "name": "outletId",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+          },
+          {
+            "name": "data",
+            "in": "query",
+            "required": false,
+            "schema": { "default": "all", "type": "string", "enum": ["all", "real", "demo"] }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "default": 10, "type": "integer", "minimum": 1, "maximum": 50 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {},
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/analytics/no-shows": {
+      "get": {
+        "tags": ["analytics"],
+        "summary": "get /admin/analytics/no-shows",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          {
+            "name": "outletId",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+          },
+          {
+            "name": "data",
+            "in": "query",
+            "required": false,
+            "schema": { "default": "all", "type": "string", "enum": ["all", "real", "demo"] }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "default": 10, "type": "integer", "minimum": 1, "maximum": 50 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {},
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/analytics/status": {
+      "get": {
+        "tags": ["analytics"],
+        "summary": "get /admin/analytics/status",
+        "security": [{ "bearer": [] }],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {},
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/display/outlets/{outletId}/tokens": {
+      "get": {
+        "tags": ["order"],
+        "summary": "get /display/outlets/:outletId/tokens",
+        "security": [],
+        "parameters": [
+          { "name": "outletId", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "outletId": { "type": "string" },
+                        "serviceDate": { "type": "string" },
+                        "preparing": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "ready": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        }
+                      },
+                      "required": ["outletId", "serviceDate", "preparing", "ready"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearer": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" },
+      "refreshCookie": { "type": "apiKey", "in": "cookie", "name": "cq_refresh" },
+      "webhookSignature": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-razorpay-signature",
+        "description": "Provider signature of the raw request body."
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean", "const": false },
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "VALIDATION_ERROR",
+                  "UNAUTHENTICATED",
+                  "FORBIDDEN",
+                  "NOT_FOUND",
+                  "CONFLICT",
+                  "RATE_LIMITED",
+                  "UNAVAILABLE",
+                  "INTERNAL_ERROR"
+                ]
+              },
+              "message": { "type": "string" },
+              "details": {}
+            },
+            "required": ["code", "message"]
+          },
+          "requestId": { "type": "string" }
+        },
+        "required": ["success", "error", "requestId"]
+      }
+    }
+  }
+}

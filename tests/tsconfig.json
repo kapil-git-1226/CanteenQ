@@ -1,5 +1,5 @@
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": { "noEmit": true, "types": ["node"], "rootDir": ".." },
-  "include": ["./**/*.ts"]
+  "include": ["./**/*.ts", "../scripts/api-specs.mts"]
 }

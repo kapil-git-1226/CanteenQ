@@ -1,0 +1,96 @@
+name: Deploy release
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish_run:
+        description: Successful Publish release images workflow run ID
+        required: true
+        type: string
+      service:
+        description: Service to deploy, or all
+        default: all
+        required: true
+        type: choice
+        options:
+          [
+            all,
+            api-gateway,
+            auth-service,
+            catalog-service,
+            slot-service,
+            order-service,
+            payment-service,
+            notification-service,
+            analytics-service,
+            frontend,
+          ]
+
+permissions:
+  contents: read
+  actions: read
+  packages: read
+
+concurrency: canteenq-production
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, linux, canteenq-production]
+    environment: production
+    env:
+      DEPLOY_HOST_ENV: ${{ vars.DEPLOY_HOST_ENV }}
+      DEPLOY_ORIGIN: ${{ vars.DEPLOY_ORIGIN }}
+      DEPLOY_STATE_DIR: ${{ vars.DEPLOY_STATE_DIR }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Verify release provenance
+        shell: bash
+        env:
+          RELEASE_RUN: ${{ inputs.publish_run }}
+          API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node --input-type=module <<'JS'
+          const { RELEASE_RUN, API_TOKEN, GITHUB_REPOSITORY } = process.env;
+          if (!/^\d+$/.test(RELEASE_RUN)) throw new Error('A numeric publish run ID is required');
+          const response = await fetch(`https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/runs/${RELEASE_RUN}`, {
+            headers: { Authorization: `Bearer ${API_TOKEN}` },
+            signal: AbortSignal.timeout(10000),
+          });
+          if (!response.ok) throw new Error(`Could not verify release run: HTTP ${response.status}`);
+          const run = await response.json();
+          if (run.path?.split('@')[0] !== '.github/workflows/release.yml' ||
+              run.head_branch !== 'main' || run.event !== 'workflow_run' || run.conclusion !== 'success') {
+            throw new Error('Choose a successful release workflow run from main');
+          }
+          JS
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-images
+          path: release
+          run-id: ${{ inputs.publish_run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Isolate registry credentials
+        shell: bash
+        run: |
+          config="$(mktemp -d "$RUNNER_TEMP/canteenq-registry.XXXXXXXX")"
+          echo "DOCKER_CONFIG=$config" >> "$GITHUB_ENV"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - shell: bash
+        env:
+          REPOSITORY: ${{ github.repository }}
+          TARGET: ${{ inputs.service }}
+        run: |
+          test -n "$DEPLOY_STATE_DIR"
+          test -n "$DEPLOY_HOST_ENV"
+          export DEPLOY_IMAGE_PREFIX="ghcr.io/${REPOSITORY,,}"
+          node scripts/deploy.mjs deploy release/release.env "$TARGET"

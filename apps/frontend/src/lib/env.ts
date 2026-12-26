@@ -4,4 +4,6 @@ export const API_URL: string =
 
 /** The gateway origin: Socket.io connects to `/socket.io` on it, never to a service directly. */
 export const SOCKET_URL: string =
-  (import.meta.env['VITE_SOCKET_URL'] as string | undefined) ?? 'http://localhost:4000';
+  (import.meta.env['VITE_SOCKET_URL'] as string | undefined) === ''
+    ? window.location.origin
+    : ((import.meta.env['VITE_SOCKET_URL'] as string | undefined) ?? 'http://localhost:4000');

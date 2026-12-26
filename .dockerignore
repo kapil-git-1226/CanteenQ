@@ -4,7 +4,9 @@
 .git
 .env
 **/.env
+**/.env.*
 .secrets
+.release
 infrastructure/mongodb/keyfile
 infrastructure/rabbitmq/definitions.json
 docs

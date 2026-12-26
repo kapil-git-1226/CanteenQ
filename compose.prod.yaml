@@ -1,0 +1,279 @@
+name: canteenq-prod
+
+x-runtime: &runtime
+  restart: unless-stopped
+  init: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  stop_grace_period: 15s
+
+x-node-health: &node-health
+  test:
+    [
+      'CMD',
+      'node',
+      '-e',
+      "fetch('http://127.0.0.1:' + process.env.PORT + '/health/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+    ]
+  interval: 10s
+  timeout: 5s
+  retries: 12
+  start_period: 15s
+
+services:
+  edge:
+    image: caddy:2.10.2-alpine
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in the deployment environment}
+    ports:
+      - '80:80'
+      - '443:443'
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+    volumes:
+      - edge-data:/data
+      - edge-config:/config
+    networks: [edge]
+    security_opt: ['no-new-privileges:true']
+
+  api-gateway:
+    <<: *runtime
+    image: ${API_GATEWAY_IMAGE:?set API_GATEWAY_IMAGE to the release image digest}
+    environment:
+      NODE_ENV: production
+      PORT: '4000'
+      AUTH_URL: http://auth-service:4001
+      CATALOG_URL: http://catalog-service:4002
+      SLOT_URL: http://slot-service:4003
+      ORDER_URL: http://order-service:4004
+      PAYMENT_URL: http://payment-service:4005
+      NOTIFICATION_URL: http://notification-service:4006
+      ANALYTICS_URL: http://analytics-service:4007
+      CLIENT_ORIGIN: ${SITE_ORIGIN:?set SITE_ORIGIN in the deployment environment}
+      JWT_PUBLIC_KEY_PATH: /run/keys/public/access-public.pem
+      SERVICE_PRIVATE_KEY_PATH: /run/secrets/signing-key
+      TRUST_PROXY: '1'
+    volumes:
+      - type: bind
+        source: ${DEPLOY_SECRET_DIR:?set the secret mount directory}/keys/public
+        target: /run/keys/public
+        read_only: true
+        bind:
+          create_host_path: false
+    secrets:
+      - source: api-gateway
+        target: signing-key
+    networks: [default, edge]
+    healthcheck: *node-health
+
+  auth-service:
+    <<: *runtime
+    image: ${AUTH_SERVICE_IMAGE:?set AUTH_SERVICE_IMAGE to the release image digest}
+    env_file:
+      - path: ${DEPLOY_SECRET_DIR:?set the secret mount directory}/auth-service.env
+        format: raw
+    environment:
+      NODE_ENV: production
+      PORT: '4001'
+      CLIENT_ORIGIN: ${SITE_ORIGIN:?set SITE_ORIGIN in the deployment environment}
+      JWT_PUBLIC_KEY_PATH: /run/keys/public/access-public.pem
+      SERVICE_PUBLIC_KEYS_DIR: /run/keys/public
+      JWT_PRIVATE_KEY_PATH: /run/secrets/signing-key
+      COOKIE_SECURE: 'true'
+    volumes:
+      - type: bind
+        source: ${DEPLOY_SECRET_DIR:?set the secret mount directory}/keys/public
+        target: /run/keys/public
+        read_only: true
+        bind:
+          create_host_path: false
+    secrets:
+      - source: access-private
+        target: signing-key
+    healthcheck: *node-health
+
+  catalog-service:
+    <<: *runtime
+    image: ${CATALOG_SERVICE_IMAGE:?set CATALOG_SERVICE_IMAGE to the release image digest}
+    env_file:
+      - path: ${DEPLOY_SECRET_DIR:?set the secret mount directory}/catalog-service.env
+        format: raw
+    environment:
+      NODE_ENV: production
+      PORT: '4002'
+      JWT_PUBLIC_KEY_PATH: /run/keys/public/access-public.pem
+      SERVICE_PUBLIC_KEYS_DIR: /run/keys/public
+    volumes:
+      - type: bind
+        source: ${DEPLOY_SECRET_DIR:?set the secret mount directory}/keys/public
+        target: /run/keys/public
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck: *node-health
+
+  slot-service:
+    <<: *runtime
+    image: ${SLOT_SERVICE_IMAGE:?set SLOT_SERVICE_IMAGE to the release image digest}
+    env_file:
+      - path: ${DEPLOY_SECRET_DIR:?set the secret mount directory}/slot-service.env
+        format: raw
+    environment:
+      NODE_ENV: production
+      PORT: '4003'
+      CATALOG_URL: http://catalog-service:4002
+      JWT_PUBLIC_KEY_PATH: /run/keys/public/access-public.pem
+      SERVICE_PUBLIC_KEYS_DIR: /run/keys/public
+      SERVICE_PRIVATE_KEY_PATH: /run/secrets/signing-key
+    volumes:
+      - type: bind
+        source: ${DEPLOY_SECRET_DIR:?set the secret mount directory}/keys/public
+        target: /run/keys/public
+        read_only: true
+        bind:
+          create_host_path: false
+    secrets:
+      - source: slot-service
+        target: signing-key
+    healthcheck: *node-health
+
+  order-service:
+    <<: *runtime
+    image: ${ORDER_SERVICE_IMAGE:?set ORDER_SERVICE_IMAGE to the release image digest}
+    env_file:
+      - path: ${DEPLOY_SECRET_DIR:?set the secret mount directory}/order-service.env
+        format: raw
+    environment:
+      NODE_ENV: production
+      PORT: '4004'
+      SLOT_URL: http://slot-service:4003
+      JWT_PUBLIC_KEY_PATH: /run/keys/public/access-public.pem
+      SERVICE_PUBLIC_KEYS_DIR: /run/keys/public
+      SERVICE_PRIVATE_KEY_PATH: /run/secrets/signing-key
+    volumes:
+      - type: bind
+        source: ${DEPLOY_SECRET_DIR:?set the secret mount directory}/keys/public
+        target: /run/keys/public
+        read_only: true
+        bind:
+          create_host_path: false
+    secrets:
+      - source: order-service
+        target: signing-key
+    healthcheck: *node-health
+
+  payment-service:
+    <<: *runtime
+    image: ${PAYMENT_SERVICE_IMAGE:?set PAYMENT_SERVICE_IMAGE to the release image digest}
+    env_file:
+      - path: ${DEPLOY_SECRET_DIR:?set the secret mount directory}/payment-service.env
+        format: raw
+    environment:
+      NODE_ENV: production
+      PORT: '4005'
+      ORDER_URL: http://order-service:4004
+      JWT_PUBLIC_KEY_PATH: /run/keys/public/access-public.pem
+      SERVICE_PUBLIC_KEYS_DIR: /run/keys/public
+      SERVICE_PRIVATE_KEY_PATH: /run/secrets/signing-key
+    volumes:
+      - type: bind
+        source: ${DEPLOY_SECRET_DIR:?set the secret mount directory}/keys/public
+        target: /run/keys/public
+        read_only: true
+        bind:
+          create_host_path: false
+    secrets:
+      - source: payment-service
+        target: signing-key
+    healthcheck: *node-health
+
+  notification-service:
+    <<: *runtime
+    image: ${NOTIFICATION_SERVICE_IMAGE:?set NOTIFICATION_SERVICE_IMAGE to the release image digest}
+    env_file:
+      - path: ${DEPLOY_SECRET_DIR:?set the secret mount directory}/notification-service.env
+        format: raw
+    environment:
+      NODE_ENV: production
+      PORT: '4006'
+      ORDER_URL: http://order-service:4004
+      CLIENT_ORIGIN: ${SITE_ORIGIN:?set SITE_ORIGIN in the deployment environment}
+      JWT_PUBLIC_KEY_PATH: /run/keys/public/access-public.pem
+      SERVICE_PRIVATE_KEY_PATH: /run/secrets/signing-key
+    volumes:
+      - type: bind
+        source: ${DEPLOY_SECRET_DIR:?set the secret mount directory}/keys/public
+        target: /run/keys/public
+        read_only: true
+        bind:
+          create_host_path: false
+    secrets:
+      - source: notification-service
+        target: signing-key
+    healthcheck: *node-health
+
+  analytics-service:
+    <<: *runtime
+    image: ${ANALYTICS_SERVICE_IMAGE:?set ANALYTICS_SERVICE_IMAGE to the release image digest}
+    env_file:
+      - path: ${DEPLOY_SECRET_DIR:?set the secret mount directory}/analytics-service.env
+        format: raw
+    environment:
+      NODE_ENV: production
+      PORT: '4007'
+      ORDER_URL: http://order-service:4004
+      SLOT_URL: http://slot-service:4003
+      PAYMENT_URL: http://payment-service:4005
+      JWT_PUBLIC_KEY_PATH: /run/keys/public/access-public.pem
+      SERVICE_PUBLIC_KEYS_DIR: /run/keys/public
+      SERVICE_PRIVATE_KEY_PATH: /run/secrets/signing-key
+    volumes:
+      - type: bind
+        source: ${DEPLOY_SECRET_DIR:?set the secret mount directory}/keys/public
+        target: /run/keys/public
+        read_only: true
+        bind:
+          create_host_path: false
+    secrets:
+      - source: analytics-service
+        target: signing-key
+    healthcheck: *node-health
+
+  frontend:
+    <<: *runtime
+    image: ${FRONTEND_IMAGE:?set FRONTEND_IMAGE to the release image digest}
+    networks: [edge]
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8080/']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+configs:
+  caddyfile:
+    file: ./infrastructure/deployment/Caddyfile
+
+secrets:
+  access-private:
+    file: ${DEPLOY_SECRET_DIR:?set the secret mount directory}/keys/private/access-private.pem
+  api-gateway:
+    file: ${DEPLOY_SECRET_DIR:?set the secret mount directory}/keys/private/api-gateway.pem
+  slot-service:
+    file: ${DEPLOY_SECRET_DIR:?set the secret mount directory}/keys/private/slot-service.pem
+  order-service:
+    file: ${DEPLOY_SECRET_DIR:?set the secret mount directory}/keys/private/order-service.pem
+  payment-service:
+    file: ${DEPLOY_SECRET_DIR:?set the secret mount directory}/keys/private/payment-service.pem
+  notification-service:
+    file: ${DEPLOY_SECRET_DIR:?set the secret mount directory}/keys/private/notification-service.pem
+  analytics-service:
+    file: ${DEPLOY_SECRET_DIR:?set the secret mount directory}/keys/private/analytics-service.pem
+
+networks:
+  edge:
+
+volumes:
+  edge-data:
+  edge-config:

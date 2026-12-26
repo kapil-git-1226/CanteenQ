@@ -10,6 +10,7 @@ coverage/
 infrastructure/mongodb/keyfile
 infrastructure/rabbitmq/definitions.json
 .secrets/
+.release/
 
 # Editor / OS
 .vscode/
