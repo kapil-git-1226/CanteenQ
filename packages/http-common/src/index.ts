@@ -8,3 +8,4 @@ export * from './lifecycle.js';
 export * from './mongo.js';
 export * from './request-id.js';
 export * from './retry.js';
+export { outgoingTraceHeaders } from './observability.js';

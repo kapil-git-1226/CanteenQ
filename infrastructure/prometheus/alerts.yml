@@ -1,0 +1,23 @@
+groups:
+  - name: canteenq-reliability
+    rules:
+      - alert: CanteenQServiceUnavailable
+        expr: up{job="canteenq"} == 0 or service_ready == 0
+        for: 1m
+        annotations:
+          summary: An application service is unreachable or unready.
+      - alert: CanteenQSagaStalled
+        expr: saga_stale > 0 or saga_needs_review > 0
+        for: 1m
+        annotations:
+          summary: An order saga is stalled or needs review.
+      - alert: CanteenQOutboxBacklog
+        expr: outbox_oldest_pending_age_seconds > 60
+        for: 1m
+        annotations:
+          summary: The oldest unpublished outbox record exceeds 60 seconds.
+      - alert: CanteenQDeadLetters
+        expr: rabbitmq_detailed_queue_messages{queue=~".*[.]dlq"} > 0
+        for: 30s
+        annotations:
+          summary: A RabbitMQ dead-letter queue requires inspection.

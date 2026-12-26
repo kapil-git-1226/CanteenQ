@@ -1,7 +1,7 @@
 name: canteenq
 
 # Core profile (default, no --profile flag): mongodb, mongo-init, rabbitmq, gateway, auth, catalog,
-# slot, order, payment, notification, analytics, frontend. Observability profile arrives in Phase 9.
+# slot, order, payment, notification, analytics, frontend. Use the observability profile for telemetry.
 #
 # Only the frontend (5173) and gateway (4000) are published to all interfaces. MongoDB (27017),
 # RabbitMQ AMQP (5672) and management (15672) are bound to loopback for local tooling.
@@ -16,6 +16,8 @@ x-service: &service
 x-common-env: &common-env
   NODE_ENV: ${NODE_ENV:-development}
   LOG_LEVEL: ${LOG_LEVEL:-info}
+  CANTEENQ_PROMETHEUS: ${CANTEENQ_PROMETHEUS:-1}
+  OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT-http://jaeger:4318}
 
 x-mongo-deps: &mongo-deps
   mongo-init:
@@ -85,6 +87,7 @@ services:
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
       - ./infrastructure/rabbitmq/rabbitmq.conf:/etc/rabbitmq/conf.d/10-canteenq.conf:ro
+      - ./infrastructure/rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
       - ./infrastructure/rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
     healthcheck:
       test: ['CMD', 'rabbitmq-diagnostics', '-q', 'check_running']
@@ -390,6 +393,37 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.76.0
+    profiles: [observability]
+    environment:
+      COLLECTOR_OTLP_ENABLED: 'true'
+    ports:
+      - '127.0.0.1:16686:16686'
+
+  prometheus:
+    image: quay.io/prometheus/prometheus:v3.5.0
+    profiles: [observability]
+    volumes:
+      - ./infrastructure/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infrastructure/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports:
+      - '127.0.0.1:9090:9090'
+
+  grafana:
+    image: grafana/grafana:12.3.1
+    profiles: [observability]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: 'true'
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: 'true'
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: 'true'
+    volumes:
+      - ./infrastructure/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - '127.0.0.1:3000:3000'
 
 volumes:
   mongo-data:

@@ -5,6 +5,7 @@ import type { SagaRepository } from '../repositories/saga.repository.js';
 
 export interface WatchdogReport {
   active: number;
+  compensating: number;
   stale: number;
   needsReview: number;
   oldestActiveAgeMs: number;
@@ -56,6 +57,7 @@ export class SagaWatchdog {
       recordOutboxGauges(this.outbox, now),
     ]);
     metrics.set('saga_active', counts.active);
+    metrics.set('saga_compensating', counts.compensating);
     metrics.set('saga_stale', counts.stale);
     metrics.set('saga_needs_review', counts.needsReview);
     metrics.set('saga_oldest_active_age_seconds', Math.round(counts.oldestActiveAgeMs / 1000));

@@ -4,6 +4,7 @@ import type { ClientSession, Collection, Db } from 'mongodb';
 import type { BrokerConnection } from './connection.js';
 import { metrics } from './metrics.js';
 import { UnroutableMessageError, publishConfirmed } from './publisher.js';
+import { currentTraceparent, traceDelivery } from './tracing.js';
 
 export interface OutboxRecord {
   eventId: string;
@@ -11,6 +12,7 @@ export interface OutboxRecord {
   exchange: string;
   routingKey: string;
   payload: Message;
+  traceparent?: string;
   state: 'PENDING' | 'PUBLISHED';
   attempts: number;
   nextAttemptAt: Date;
@@ -42,6 +44,7 @@ export async function enqueueOutbox(
   session?: ClientSession,
   now: Date = new Date(),
 ): Promise<void> {
+  const traceparent = currentTraceparent();
   await c.insertOne(
     {
       eventId: message.messageId,
@@ -49,6 +52,7 @@ export async function enqueueOutbox(
       exchange: route.exchange,
       routingKey: route.routingKey,
       payload: message,
+      ...(traceparent ? { traceparent } : {}),
       state: 'PENDING',
       attempts: 0,
       nextAttemptAt: now,
@@ -184,10 +188,14 @@ export class OutboxRelay {
 
   /** Process one batch. Returns the number of records published. */
   async tick(): Promise<number> {
-    if (this.running || !this.o.connection.isConnected) return 0;
+    if (this.running) return 0;
     this.running = true;
     try {
       const now = (this.o.clock ?? (() => new Date()))();
+      if (!this.o.connection.isConnected) {
+        await this.refreshGauges(now);
+        return 0;
+      }
       const batch = await leaseDue(
         this.o.collection,
         now,
@@ -197,11 +205,18 @@ export class OutboxRelay {
       let published = 0;
       for (const rec of batch) {
         try {
-          await publishConfirmed(this.o.connection, rec.payload, {
-            exchange: rec.exchange,
-            routingKey: rec.routingKey,
+          await traceDelivery('publish', rec.type, rec.traceparent, () => {
+            const traceparent = currentTraceparent();
+            return publishConfirmed(this.o.connection, rec.payload, {
+              exchange: rec.exchange,
+              routingKey: rec.routingKey,
+              ...(traceparent ? { headers: { traceparent } } : {}),
+            });
           });
-          if (await markPublished(this.o.collection, rec, new Date())) published++;
+          if (await markPublished(this.o.collection, rec, new Date())) {
+            published++;
+            recordBusinessMetrics(rec.payload);
+          }
           metrics.inc('outbox_published_total');
         } catch (err) {
           // A domain event nobody subscribes to yet (no notification or analytics queue exists
@@ -240,5 +255,27 @@ export class OutboxRelay {
   async stop(): Promise<void> {
     this.stopped = true;
     if (this.timer) clearTimeout(this.timer);
+  }
+}
+
+function recordBusinessMetrics(message: Message): void {
+  if (
+    message.type === 'slot.reservation_failed' ||
+    message.type === 'inventory.reservation_failed'
+  ) {
+    metrics.inc('reservation_conflicts_total', { type: message.type });
+  }
+  if (message.type === 'order.confirmed' || message.type === 'order.failed') {
+    const { createdAt, history } = message.payload;
+    const settledAt = history?.at(-1)?.at;
+    const labels = { outcome: message.type === 'order.confirmed' ? 'placed' : 'failed' };
+    metrics.inc('checkout_settled_total', labels);
+    if (createdAt && settledAt) {
+      const duration = (Date.parse(settledAt) - Date.parse(createdAt)) / 1000;
+      if (Number.isFinite(duration) && duration >= 0) {
+        metrics.inc('checkout_settlement_duration_seconds_total', labels, duration);
+        metrics.inc('checkout_settlement_duration_samples_total', labels);
+      }
+    }
   }
 }

@@ -1,4 +1,5 @@
 import { pino, type DestinationStream, type Logger } from 'pino';
+import { context, isSpanContextValid, trace } from '@opentelemetry/api';
 
 export type { Logger } from 'pino';
 
@@ -39,6 +40,12 @@ export function createLogger(options: LoggerOptions): Logger {
     {
       level: options.level ?? 'info',
       base: { service: options.service },
+      mixin: () => {
+        const span = trace.getSpanContext(context.active());
+        return span && isSpanContextValid(span)
+          ? { trace_id: span.traceId, span_id: span.spanId }
+          : {};
+      },
       timestamp: pino.stdTimeFunctions.isoTime,
       redact: { paths: REDACT_PATHS, censor: '[REDACTED]' },
     },

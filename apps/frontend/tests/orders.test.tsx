@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import type { MenuItem, Outlet } from '../src/features/catalog/types';
 import type { Order } from '../src/features/orders/types';
@@ -182,6 +182,24 @@ describe('adding to the cart', () => {
 });
 
 describe('checkout', () => {
+  it('disables submitting while offline and does not queue the request', async () => {
+    seedCart();
+    useCartStore.getState().setSlot(SLOT);
+    const connection = vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
+    try {
+      const adapter = mount('/app/checkout', () => ({ status: 404 }));
+      const submit = screen.getByRole('button', { name: 'Place order' });
+      expect(submit).toBeDisabled();
+      fireEvent.click(submit);
+      expect(posts(adapter)).toHaveLength(0);
+      connection.mockReturnValue(true);
+      fireEvent(window, new Event('online'));
+      await waitFor(() => expect(submit).toBeEnabled());
+      expect(posts(adapter)).toHaveLength(0);
+    } finally {
+      connection.mockRestore();
+    }
+  });
   it('places an order with an idempotency key and shows success only once the server says PLACED', async () => {
     seedCart();
     let polls = 0;

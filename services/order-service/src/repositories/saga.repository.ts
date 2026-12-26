@@ -102,10 +102,17 @@ export class SagaRepository {
   async healthCounts(
     now: Date,
     staleMs: number,
-  ): Promise<{ active: number; stale: number; needsReview: number; oldestActiveAgeMs: number }> {
+  ): Promise<{
+    active: number;
+    compensating: number;
+    stale: number;
+    needsReview: number;
+    oldestActiveAgeMs: number;
+  }> {
     const cutoff = new Date(now.getTime() - staleMs);
-    const [active, stale, needsReview, oldest] = await Promise.all([
+    const [active, compensating, stale, needsReview, oldest] = await Promise.all([
       SagaModel.countDocuments({ state: { $in: ['RUNNING', 'COMPENSATING'] } }),
+      SagaModel.countDocuments({ state: 'COMPENSATING' }),
       SagaModel.countDocuments({
         state: { $in: ['RUNNING', 'COMPENSATING'] },
         createdAt: { $lt: cutoff },
@@ -119,6 +126,7 @@ export class SagaRepository {
     ]);
     return {
       active,
+      compensating,
       stale,
       needsReview,
       oldestActiveAgeMs: oldest ? Math.max(0, now.getTime() - oldest.createdAt.getTime()) : 0,

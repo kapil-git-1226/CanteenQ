@@ -3,6 +3,7 @@ import { useAuthStore } from '../../store/auth';
 import { homeFor } from '../../features/auth/roles';
 import { ThemeToggle } from '../ui/ThemeToggle';
 import { AnimatedOutlet } from './AnimatedOutlet';
+import { SkipLink } from './SkipLink';
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `rounded-control px-3 py-2 text-sm font-medium transition-colors ${
@@ -14,6 +15,7 @@ export function AppShell() {
   const user = useAuthStore((s) => s.user);
   return (
     <div className="min-h-screen bg-cream text-ink">
+      <SkipLink />
       <header className="border-b border-line bg-paper">
         <div className="mx-auto flex max-w-content items-center justify-between gap-4 px-4 py-3">
           <NavLink to="/" className="font-display text-2xl font-semibold text-maroon">
@@ -33,7 +35,7 @@ export function AppShell() {
           </nav>
         </div>
       </header>
-      <main className="mx-auto max-w-content px-4 py-8">
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-content px-4 py-8">
         <AnimatedOutlet />
       </main>
     </div>

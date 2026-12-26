@@ -47,6 +47,13 @@ export const ROUTES: readonly GatewayRoute[] = [
   // Catalog: outlets, menu and inventory (Phase 2).
   {
     method: 'get',
+    path: '/api/v1/public/menu',
+    service: 'catalog',
+    auth: 'none',
+    limiter: 'general',
+  },
+  {
+    method: 'get',
     path: '/api/v1/outlets',
     service: 'catalog',
     auth: 'bearer',

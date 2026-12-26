@@ -18,7 +18,7 @@ export function metricKey(name: string, labels?: MetricLabels): string {
 /**
  * Small in-process registry for the reliability counters and gauges (published, retried,
  * dead-lettered, backlog, oldest pending age). Labels must be low-cardinality (queue, result),
- * never an order or user id. Phase 9 replaces the export with a Prometheus scrape.
+ * never an order or user id. Services expose this snapshot to Prometheus and local diagnostics.
  */
 export class MetricsRegistry {
   private readonly counters = new Map<string, number>();

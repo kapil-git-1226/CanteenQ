@@ -93,7 +93,10 @@ export function RegisterForm() {
       </Button>
       <p className="text-center text-sm text-ink-soft">
         Already have an account?{' '}
-        <Link to="/login" className="font-medium text-maroon underline-offset-4 hover:underline">
+        <Link
+          to="/login"
+          className="font-medium text-maroon underline-offset-4 hover:underline dark:text-saffron"
+        >
           Sign in
         </Link>
       </p>

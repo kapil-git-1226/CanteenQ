@@ -1,7 +1,8 @@
 # CanteenQ
 
 Campus canteen preorder platform, built as a microservices monorepo. `planning.md` is the single
-source of truth. This repository is at **Phase 8 (operational analytics)** on top of Phase 7
+source of truth. This repository is at **Phase 9 (observability, security, and PWA)** on top of
+Phase 8 (operational analytics) and Phase 7
 (test payments and reconciliation), Phase 6 (realtime kitchen and pickup), Phase 5 (messaging and
 recovery hardening), Phase 4 (orders and checkout saga), Phase 3 (slot service), Phase 2 (catalog
 and inventory), Phase 1 (gateway and auth) and the Phase 0 skeleton. A student can fill a cart,
@@ -10,6 +11,27 @@ pickup, and the admin sees what happened.
 
 > Microservices add latency and operational weight, and a single campus does not need them. They are
 > a deliberate learning goal. See `docs/adr/`.
+
+## Phase 9 observability and offline support
+
+```bash
+docker compose --profile observability up -d --build --wait
+npm run seed:demo
+```
+
+- Grafana at `http://localhost:3000/d/canteenq-operations` shows HTTP rate, errors, latency,
+  RabbitMQ queue depth, outbox and saga health, and payment reconciliation.
+- Jaeger at `http://localhost:16686` shows checkout across HTTP services and RabbitMQ. Use the
+  trace ID in the application logs to find the same request. Prometheus at `http://localhost:9090`
+  shows scrape targets and alert states.
+- The production frontend is installable on supported browsers. After an online visit, offline
+  navigation shows a dated public menu preview for up to 24 hours. Reconnect to submit checkout
+  or verify its outcome. The offline cache contains no private order, account, or payment data.
+- The gateway retries the internal account-status read once within its timeout and briefly opens
+  a circuit on repeated failure. Mutations still require verified account status.
+
+See the [observability runbook](docs/runbooks/observability.md) and
+[Phase 9 security and design decisions](docs/adr/0014-observability-security-and-offline.md).
 
 ## What Phase 8 adds
 
@@ -413,5 +435,5 @@ scripts                       env-init, new-service, dev, verify-persistence
 
 See the Phase 0 report in the project hand-off. Short version: Vite 6 / Vitest 3 / React 18 / TypeScript
 5.9 are used because of the Node 22.11 host and typescript-eslint support; `packages/observability`
-is deferred to Phase 9; retry delays have no jitter; RabbitMQ AMQP is also bound to loopback for host
+was deferred to Phase 9; RabbitMQ AMQP is also bound to loopback for host
 tests; Docker Compose is not a production HA orchestrator.

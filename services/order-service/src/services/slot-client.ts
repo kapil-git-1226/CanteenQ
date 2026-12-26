@@ -4,7 +4,7 @@ import {
   slotDtoSchema,
   type SlotDto,
 } from '@canteenq/contracts';
-import { signServiceToken, type PrivateKey } from '@canteenq/http-common';
+import { outgoingTraceHeaders, signServiceToken, type PrivateKey } from '@canteenq/http-common';
 
 /** Where slot snapshots come from. The slot service owns them; tests substitute a fake. */
 export interface SlotSource {
@@ -38,7 +38,11 @@ export class SlotClient implements SlotSource {
     const res = await (this.o.fetchImpl ?? fetch)(
       new URL(`/internal/slots/${encodeURIComponent(slotId)}`, this.o.slotUrl),
       {
-        headers: { 'x-service-token': token, [HEADER_REQUEST_ID]: requestId },
+        headers: {
+          'x-service-token': token,
+          [HEADER_REQUEST_ID]: requestId,
+          ...outgoingTraceHeaders(),
+        },
         signal: AbortSignal.timeout(this.o.timeoutMs ?? 2_000),
       },
     );

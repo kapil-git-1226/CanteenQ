@@ -1,5 +1,6 @@
 import { runInTransaction } from '@canteenq/http-common';
 import type { Logger } from '@canteenq/logger';
+import { metrics } from '@canteenq/messaging';
 import type { SagaRepository } from '../repositories/saga.repository.js';
 import type { SagaService } from '../services/saga.service.js';
 
@@ -55,7 +56,10 @@ export class SagaRecoveryWorker {
           const outcome = await runInTransaction((session) =>
             this.service.recoverOne(saga._id.toString(), session),
           );
-          if (outcome !== 'noop') handled += 1;
+          if (outcome !== 'noop') {
+            handled += 1;
+            metrics.inc('saga_recovery_actions_total', { outcome });
+          }
           if (outcome === 'needs_review') {
             this.logger.error(
               { orderId: saga.orderId },
@@ -63,6 +67,7 @@ export class SagaRecoveryWorker {
             );
           }
         } catch (err) {
+          metrics.inc('saga_recovery_errors_total');
           // Leave the lease to expire; the saga is retried on a later tick.
           this.logger.warn(
             { orderId: saga.orderId, err: (err as Error).message },

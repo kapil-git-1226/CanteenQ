@@ -11,8 +11,8 @@ export function StudentHomePage() {
       <div className="double-rule max-w-xs" aria-hidden />
       <div className="card p-6">
         <p className="text-ink-soft">
-          Browse today&apos;s menu to see what is fresh and what is sold out. Picking a pickup
-          window and tracking orders arrive in the next phases.
+          Browse today&apos;s menu, choose a pickup window at checkout, and check Orders for your
+          pickup token and latest status.
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
           <Link

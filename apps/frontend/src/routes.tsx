@@ -1,11 +1,11 @@
 import { Route } from 'react-router-dom';
+import { lazy } from 'react';
 import { AppShell } from './components/layout/AppShell';
 import { AnimatedOutlet } from './components/layout/AnimatedOutlet';
 import { RoleShell } from './components/layout/RoleShell';
 import { RealtimeProvider } from './features/realtime/RealtimeProvider';
 import { ProtectedRoute, PublicOnlyRoute, RoleRedirect } from './features/auth/ProtectedRoute';
 import { AdminHomePage } from './pages/admin/AdminHomePage';
-import { AnalyticsPage } from './pages/admin/AnalyticsPage';
 import { MenuManagerPage } from './pages/admin/MenuManagerPage';
 import { SlotSettingsPage } from './pages/admin/SlotSettingsPage';
 import { DesignPage } from './pages/public/DesignPage';
@@ -22,6 +22,10 @@ import { OrderDetailPage } from './pages/student/OrderDetailPage';
 import { OrdersPage } from './pages/student/OrdersPage';
 import { ProfilePage } from './pages/student/ProfilePage';
 import { SlotsPage } from './pages/student/SlotsPage';
+
+const AnalyticsPage = lazy(() =>
+  import('./pages/admin/AnalyticsPage').then((page) => ({ default: page.AnalyticsPage })),
+);
 import { StudentHomePage } from './pages/student/StudentHomePage';
 
 /** Route tree. Role areas are guarded client-side; the API enforces the same rules server-side. */

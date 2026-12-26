@@ -8,6 +8,7 @@ import { CheckoutProgress } from '../../features/orders/CheckoutProgress';
 import { SlotPicker } from '../../features/slots/SlotPicker';
 import { formatWindow } from '../../features/slots/types';
 import { toApiError } from '../../lib/api';
+import { useOnline } from '../../hooks/useOnline';
 import { MAX_QTY_PER_ITEM, cartTotal, useCartStore } from '../../store/cart';
 
 /** What to tell the student when the server refuses before creating an order. */
@@ -21,6 +22,7 @@ function refusalMessage(status: number | null, reason: string | null, fallback: 
 }
 
 export function CheckoutPage() {
+  const online = useOnline();
   const lines = useCartStore((s) => s.lines);
   const outletId = useCartStore((s) => s.outletId);
   const slot = useCartStore((s) => s.slot);
@@ -36,7 +38,7 @@ export function CheckoutPage() {
   const [method, setMethod] = useState<'PAY_AT_COUNTER' | 'ONLINE'>('PAY_AT_COUNTER');
 
   async function place() {
-    if (!slot || !outletId) return;
+    if (!online || !navigator.onLine || !slot || !outletId) return;
     setError(null);
     setSubmitting(true);
     try {
@@ -72,7 +74,13 @@ export function CheckoutPage() {
       </div>
 
       {pendingOrderId ? (
-        <CheckoutProgress orderId={pendingOrderId} />
+        online ? (
+          <CheckoutProgress orderId={pendingOrderId} />
+        ) : (
+          <p role="status" className="card p-4">
+            Reconnect to check whether your order was placed.
+          </p>
+        )
       ) : lines.length === 0 ? (
         <div className="card space-y-3 p-6">
           <p className="text-ink-soft">Your cart is empty.</p>
@@ -147,7 +155,7 @@ export function CheckoutPage() {
                 {error}
               </p>
             )}
-            <Button onClick={() => void place()} disabled={!slot} loading={submitting}>
+            <Button onClick={() => void place()} disabled={!online || !slot} loading={submitting}>
               {retry && slot ? 'Try again' : 'Place order'}
             </Button>
           </div>

@@ -25,6 +25,7 @@ export class ReconcileWorker {
       try {
         await this.tick();
       } catch (err) {
+        metrics.inc('payment_reconcile_errors_total');
         this.logger.error({ err: (err as Error).message }, 'payment reconcile tick failed');
       }
       if (!this.stopped) this.timer = setTimeout(() => void loop(), this.intervalMs);
@@ -43,6 +44,9 @@ export class ReconcileWorker {
     this.running = true;
     try {
       const done = await this.payments.reconcileOnce(this.batchSize);
+      metrics.inc('payment_reconcile_records_total', { kind: 'attempt' }, done.attempts);
+      metrics.inc('payment_reconcile_records_total', { kind: 'sync' }, done.synced);
+      metrics.inc('payment_reconcile_records_total', { kind: 'refund' }, done.refunds);
       const review = await this.payments.reviewCounts();
       metrics.set('payment_attempts_in_doubt', review.attemptsInDoubt);
       metrics.set('payment_refunds_needing_review', review.refundsNeedingReview);

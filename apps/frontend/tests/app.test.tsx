@@ -67,6 +67,10 @@ describe('public pages', () => {
     renderAt('/design');
     expect(screen.getByRole('navigation', { name: 'Primary' })).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: /dark mode/i })).toBeInTheDocument();
+    const skip = screen.getByRole('link', { name: 'Skip to main content' });
+    expect(skip).toHaveAttribute('href', '#main-content');
+    expect(screen.getByRole('main')).toHaveAttribute('id', 'main-content');
+    expect(screen.getByRole('main')).toHaveAttribute('tabindex', '-1');
   });
 
   it('renders a not-found message for unknown routes', () => {

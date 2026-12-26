@@ -4,8 +4,15 @@ import {
   userStatusSchema,
   type UserStatus,
 } from '@canteenq/contracts';
-import { AppError, getAuth, signServiceToken, type PrivateKey } from '@canteenq/http-common';
+import {
+  AppError,
+  getAuth,
+  outgoingTraceHeaders,
+  signServiceToken,
+  type PrivateKey,
+} from '@canteenq/http-common';
 import type { RequestHandler } from 'express';
+import { AccountBreaker } from './account-breaker.js';
 
 export interface UserStatusChecker {
   /** Returns null when the account no longer exists. Throws when the lookup cannot be completed. */
@@ -23,22 +30,39 @@ export interface UserStatusClientOptions {
 
 /** Bounded internal lookup against the auth service, authenticated with a short-lived service JWT. */
 export class UserStatusClient implements UserStatusChecker {
+  private readonly breaker = new AccountBreaker();
+
   constructor(private readonly o: UserStatusClientOptions) {}
 
   async check(userId: string, requestId: string): Promise<UserStatus | null> {
+    return this.breaker.run(() => this.lookup(userId, requestId));
+  }
+
+  private async lookup(userId: string, requestId: string): Promise<UserStatus | null> {
     if (!this.o.authUrl) throw new Error('auth service not enabled');
     const token = await signServiceToken(
       { issuer: this.o.issuer, privateKey: this.o.privateKey },
       this.o.audience,
       SERVICE_SCOPES.authUserStatus,
     );
-    const res = await (this.o.fetchImpl ?? fetch)(
-      new URL(`/internal/users/${encodeURIComponent(userId)}/status`, this.o.authUrl),
-      {
-        headers: { 'x-service-token': token, [HEADER_REQUEST_ID]: requestId },
-        signal: AbortSignal.timeout(this.o.timeoutMs ?? 2_000),
-      },
-    );
+    const url = new URL(`/internal/users/${encodeURIComponent(userId)}/status`, this.o.authUrl);
+    const headers = {
+      'x-service-token': token,
+      [HEADER_REQUEST_ID]: requestId,
+      ...outgoingTraceHeaders(),
+    };
+    const timeoutMs = this.o.timeoutMs ?? 2000;
+    const overall = AbortSignal.timeout(timeoutMs);
+    const request = (signal: AbortSignal) => (this.o.fetchImpl ?? fetch)(url, { headers, signal });
+    const first = await request(
+      AbortSignal.any([overall, AbortSignal.timeout(Math.max(1, Math.floor(timeoutMs / 2)))]),
+    ).catch((error: unknown) => {
+      if (overall.aborted) throw error;
+      return null;
+    });
+    // The only retried operation is this read. Both attempts share the original time budget.
+    if (first && first.status >= 500) await first.body?.cancel();
+    const res = first && first.status < 500 ? first : await request(overall);
     if (res.status === 404) return null;
     if (!res.ok) throw new Error(`user status lookup failed: HTTP ${res.status}`);
     const body = (await res.json()) as { data?: unknown };

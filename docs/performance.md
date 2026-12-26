@@ -3,6 +3,29 @@
 Only measurements taken on this project, with the context needed to read them. Nothing here is a
 production claim.
 
+## Frontend and observability (Phase 9)
+
+A Lighthouse 12.8.2 run against the production build's sign-in page on the local Compose stack
+used headless Chrome and the default simulated mobile profile. The final scores were
+**87 performance, 100 accessibility, and 96 best practices**. The accessibility recheck passed
+color contrast after the dark-mode form links were updated. The earlier Lighthouse run logged the
+expected HTTP 401 from the anonymous session-restore request. The performance score fell short of
+the roadmap's 90 target on this run.
+
+The entry JavaScript bundle was 676 kB minified and 216 kB gzip, rounded from Vite's build report.
+The Phase 8 audit measured 1,116 kB minified and 334 kB gzip for that bundle. The admin analytics
+route now loads its own chunk on demand. These numbers describe the entry bundle alone.
+
+The Chrome smoke test checked the student home at 360, 768, and 1280 pixels, used the keyboard to
+move focus to main content, and opened the offline fallback from a signed-in order route after the
+frontend server was stopped. The fallback displayed the dated public preview. The service worker's
+cache contained only that preview and its two offline assets.
+
+The local observability profile reported all nine scrape targets healthy. A successful checkout
+produced 29 spans across seven services, including the gateway and both slot and inventory
+confirmations. Prometheus also showed service-unavailable alerts while the application targets
+were down. See the [observability runbook](runbooks/observability.md).
+
 ## Analytics queries: with and without their index (Phase 8)
 
 How it was measured: `npm run analytics:explain` runs MongoDB's own

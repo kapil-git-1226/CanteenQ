@@ -77,7 +77,10 @@ export function LoginForm() {
       </Button>
       <p className="text-center text-sm text-ink-soft">
         New here?{' '}
-        <Link to="/register" className="font-medium text-maroon underline-offset-4 hover:underline">
+        <Link
+          to="/register"
+          className="font-medium text-maroon underline-offset-4 hover:underline dark:text-saffron"
+        >
           Create an account
         </Link>
       </p>

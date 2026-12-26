@@ -1,5 +1,5 @@
 import { HEADER_REQUEST_ID, SERVICE_SCOPES } from '@canteenq/contracts';
-import { signServiceToken, type PrivateKey } from '@canteenq/http-common';
+import { outgoingTraceHeaders, signServiceToken, type PrivateKey } from '@canteenq/http-common';
 
 /** The order's state as far as a payment retry is concerned. */
 export interface OrderCheckoutState {
@@ -40,7 +40,11 @@ export class OrderCheckoutClient implements OrderCheckoutSource {
     const res = await (this.o.fetchImpl ?? fetch)(
       new URL(`/internal/orders/${encodeURIComponent(orderId)}/checkout`, this.o.orderUrl),
       {
-        headers: { 'x-service-token': token, [HEADER_REQUEST_ID]: crypto.randomUUID() },
+        headers: {
+          'x-service-token': token,
+          [HEADER_REQUEST_ID]: crypto.randomUUID(),
+          ...outgoingTraceHeaders(),
+        },
         signal: AbortSignal.timeout(this.o.timeoutMs ?? 2_000),
       },
     );

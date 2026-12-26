@@ -8,12 +8,30 @@ import {
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
 import type { MenuService } from '../services/menu.service.js';
+import type { OutletService } from '../services/outlet.service.js';
 
 const idParam = z.object({ id: z.string().regex(/^[0-9a-f]{24}$/i, 'invalid menu item id') });
 const outletParam = z.object({ id: z.string().min(1).max(64) });
 
 export class MenuController {
-  constructor(private readonly menu: MenuService) {}
+  constructor(
+    private readonly menu: MenuService,
+    private readonly outlets: OutletService,
+  ) {}
+
+  preview: RequestHandler = async (_req, res) => {
+    const { items: outlets } = await this.outlets.list(1, 100);
+    const outlet = outlets.find((item) => item.active);
+    const query = menuQuerySchema.parse({ limit: 100 });
+    const items = outlet ? (await this.menu.list(outlet.id, query)).items : [];
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      outlet: outlet?.name ?? null,
+      items: items
+        .filter((item) => item.isAvailable)
+        .map(({ name, pricePaise }) => ({ name, pricePaise })),
+    });
+  };
 
   create: RequestHandler = async (req, res) => {
     const input = createMenuItemRequestSchema.parse(req.body);

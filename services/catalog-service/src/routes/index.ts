@@ -40,7 +40,7 @@ export function createCatalogModule(ctx: CatalogContext) {
   );
 
   const outlets = new OutletController(outletService);
-  const menu = new MenuController(menuService);
+  const menu = new MenuController(menuService, outletService);
   const internal = new InternalController(outletRepo, reservationRepo);
 
   const verify = createAccessTokenVerifier({
@@ -58,6 +58,7 @@ export function createCatalogModule(ctx: CatalogContext) {
 
   const publicRouter = Router();
 
+  publicRouter.get('/api/v1/public/menu', menu.preview);
   publicRouter.get('/api/v1/outlets', bearer, outlets.list);
   publicRouter.get('/api/v1/outlets/:id', bearer, outlets.get);
   publicRouter.post('/api/v1/outlets', ...admin, outlets.create);

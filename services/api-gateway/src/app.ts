@@ -108,6 +108,10 @@ export function buildApp(deps: GatewayDeps): Express {
 
   const api = Router();
   api.use(sanitizeHeaders);
+  api.use((_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
   for (const route of ROUTES) {
     const chain: RequestHandler[] = [limiters[route.limiter]];
     if (route.auth === 'bearer') chain.push(bearer, liveAccount);

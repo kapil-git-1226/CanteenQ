@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createProxyMiddleware } from 'http-proxy-middleware';
 import type { RequestHandler } from 'express';
+import { outgoingTraceHeaders } from '@canteenq/http-common';
 import { isSpoofableHeader } from './middleware/sanitize-headers.js';
 
 export interface ProxyOptions {
@@ -36,7 +37,12 @@ export function createServiceProxy(options: ProxyOptions): RequestHandler {
       proxyReq: (proxyReq) => {
         // Defence in depth: nothing spoofable reaches a service even if middleware order changes.
         for (const name of proxyReq.getHeaderNames()) {
-          if (isSpoofableHeader(name)) proxyReq.removeHeader(name);
+          if (isSpoofableHeader(name) || ['traceparent', 'tracestate', 'baggage'].includes(name)) {
+            proxyReq.removeHeader(name);
+          }
+        }
+        for (const [name, value] of Object.entries(outgoingTraceHeaders())) {
+          proxyReq.setHeader(name, value);
         }
       },
       error: (_err, _req, res) => {

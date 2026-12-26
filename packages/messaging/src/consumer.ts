@@ -4,6 +4,7 @@ import type { Channel, ConsumeMessage } from 'amqplib';
 import type { BrokerConnection } from './connection.js';
 import { metrics } from './metrics.js';
 import { retryQueueName } from './topology.js';
+import { traceDelivery } from './tracing.js';
 
 export const RETRY_COUNT_HEADER = 'x-retry-count';
 
@@ -127,7 +128,9 @@ export async function startConsumer(
         return;
       }
       try {
-        await options.handler(parsed, msg);
+        await traceDelivery('process', parsed.type, msg.properties.headers?.['traceparent'], () =>
+          options.handler(parsed, msg),
+        );
         channel.ack(msg);
         tally('ok');
       } catch (err) {

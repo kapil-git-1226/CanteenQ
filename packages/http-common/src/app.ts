@@ -6,6 +6,7 @@ import { pinoHttp } from 'pino-http';
 import { errorHandler, notFoundHandler } from './errors.js';
 import { createHealthRouter, type ReadinessCheck } from './health.js';
 import type { Lifecycle } from './lifecycle.js';
+import { observeHttp } from './observability.js';
 import { getRequestId, requestIdMiddleware } from './request-id.js';
 
 export interface BaseAppOptions {
@@ -39,6 +40,7 @@ export function createBaseApp(options: BaseAppOptions): Express {
   app.disable('x-powered-by');
   if (options.trustProxy !== undefined) app.set('trust proxy', options.trustProxy);
   app.use(requestIdMiddleware);
+  app.use(observeHttp(options));
   app.use(
     pinoHttp({
       logger: options.logger,
@@ -48,7 +50,7 @@ export function createBaseApp(options: BaseAppOptions): Express {
         req: (req: { id: string; method: string; url: string }) => ({
           id: req.id,
           method: req.method,
-          url: req.url,
+          url: req.url.split('?')[0],
         }),
       },
     }),

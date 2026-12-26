@@ -19,6 +19,7 @@ import { useAuthStore } from '../../store/auth';
 import { Button } from '../ui/Button';
 import { ThemeToggle } from '../ui/ThemeToggle';
 import { AnimatedOutlet } from './AnimatedOutlet';
+import { SkipLink } from './SkipLink';
 
 const ICONS: Record<string, LucideIcon> = {
   Home: UtensilsCrossed,
@@ -77,6 +78,7 @@ export function RoleShell({ role }: { role: Role }) {
   if (role === 'admin') {
     return (
       <div className="min-h-screen bg-cream text-ink md:grid md:grid-cols-[240px_1fr]">
+        <SkipLink />
         <aside className="border-b border-line bg-paper md:min-h-screen md:border-b-0 md:border-r">
           <div className="flex items-center justify-between px-4 py-3 md:block">
             <span className="font-display text-2xl font-semibold text-maroon">CanteenQ</span>
@@ -100,7 +102,7 @@ export function RoleShell({ role }: { role: Role }) {
           <header className="flex justify-end border-b border-line bg-paper px-4 py-3">
             <BrandAndUser onSignOut={signOut} />
           </header>
-          <main className="mx-auto max-w-content px-4 py-8">
+          <main id="main-content" tabIndex={-1} className="mx-auto max-w-content px-4 py-8">
             <AnimatedOutlet />
           </main>
         </div>
@@ -111,6 +113,7 @@ export function RoleShell({ role }: { role: Role }) {
   const staff = role === 'staff';
   return (
     <div className={`min-h-screen bg-cream text-ink ${staff ? '' : 'pb-20 md:pb-0'}`}>
+      <SkipLink />
       <header className="border-b border-line bg-paper">
         <div className="mx-auto flex max-w-content items-center justify-between gap-4 px-4 py-3">
           <span className="font-display text-2xl font-semibold text-maroon">CanteenQ</span>
@@ -124,7 +127,7 @@ export function RoleShell({ role }: { role: Role }) {
           <BrandAndUser onSignOut={signOut} />
         </div>
       </header>
-      <main className="mx-auto max-w-content px-4 py-8">
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-content px-4 py-8">
         <AnimatedOutlet />
       </main>
       {!staff && <CartDrawer />}

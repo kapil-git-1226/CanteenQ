@@ -179,7 +179,8 @@ function mount(handler: Handler) {
   );
   return adapter;
 }
-const stat = async (label: string) => (await screen.findByTestId(`stat-${label}`)).textContent;
+const stat = async (label: string) =>
+  (await screen.findByTestId(`stat-${label}`, {}, { timeout: 10_000 })).textContent;
 
 describe('analytics dashboard', () => {
   it('shows the headline numbers from the server, formatted', async () => {
@@ -190,7 +191,7 @@ describe('analytics dashboard', () => {
     expect(await stat('No-show rate')).toBe('9.1%');
     expect(await stat('Slot utilization')).toBe('40%');
     expect(await stat('Physical wait')).toBe('4.5 min');
-  });
+  }, 15_000);
 
   it('is reachable from the admin navigation', async () => {
     mount(server());

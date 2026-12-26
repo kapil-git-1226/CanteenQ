@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'"
+    />
+    <title>CanteenQ · Offline</title>
+    <style>
+      body {
+        margin: 0 auto;
+        padding: 2rem 1rem;
+        max-width: 36rem;
+        font: 1rem/1.6 system-ui;
+        background: #fbf6eb;
+        color: #271e1e;
+      }
+      h1,
+      a {
+        color: #702935;
+      }
+      a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+      }
+      :focus-visible {
+        outline: 3px solid #702935;
+        outline-offset: 4px;
+      }
+      li {
+        padding-block: 0.25rem;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #211819;
+          color: #fbf6eb;
+        }
+        h1,
+        a {
+          color: #ffc2ca;
+        }
+        :focus-visible {
+          outline-color: #ffc2ca;
+        }
+      }
+    </style>
+    <script defer src="/offline.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>CanteenQ is offline</h1>
+      <p>Reconnect to place an order, check a payment, or see a pickup code.</p>
+      <a href="/">Try again</a>
+      <section aria-labelledby="offline-menu-title">
+        <h2 id="offline-menu-title">Saved menu preview</h2>
+        <p id="menu-status" role="status">No recent menu preview is available.</p>
+        <ul id="menu-items"></ul>
+      </section>
+    </main>
+  </body>
+</html>
