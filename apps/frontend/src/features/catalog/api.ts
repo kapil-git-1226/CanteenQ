@@ -1,4 +1,4 @@
-import { api } from '../../lib/api';
+import { api, toApiError } from '../../lib/api';
 import type { MenuFilters, MenuItem, MenuPage, Outlet } from './types';
 
 interface ListEnvelope<T> {
@@ -12,6 +12,23 @@ export async function listOutlets(signal?: AbortSignal): Promise<Outlet[]> {
     ...(signal ? { signal } : {}),
   });
   return res.data.data;
+}
+
+const STUDENT_CANTEENS = ['d-cafe', 'tower-mess', 'sketch-cafe'] as const;
+
+export async function listStudentOutlets(signal?: AbortSignal): Promise<Outlet[]> {
+  const outlets = await Promise.all(
+    STUDENT_CANTEENS.map(async (id) => {
+      try {
+        const res = await api.get<{ data: { outlet: Outlet } }>(`/outlets/${id}`, { signal });
+        return res.data.data.outlet;
+      } catch (error) {
+        if (toApiError(error).status === 404) return null;
+        throw error;
+      }
+    }),
+  );
+  return outlets.filter((outlet): outlet is Outlet => outlet !== null && outlet.active);
 }
 
 export async function listMenu(

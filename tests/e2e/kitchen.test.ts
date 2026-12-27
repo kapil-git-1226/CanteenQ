@@ -122,12 +122,26 @@ describe('kitchen to student, through the gateway and real services', () => {
       expectedVersion: version,
     });
     expect(paid.status).toBe(200);
+    const historyPath = '/orders/mine?status=PICKED_UP';
+    const beforePickup = await call('GET', historyPath, alice);
+    expect(beforePickup.status).toBe(200);
+    expect(beforePickup.body.data).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id })]),
+    );
+
     const picked = await call('POST', `/staff/orders/${id}/pickup`, staff, {
       expectedVersion: paid.body.data.order.version,
       code,
     });
     expect(picked.status).toBe(200);
     expect(picked.body.data.order.status).toBe('PICKED_UP');
+    const history = await call('GET', historyPath, alice);
+    expect(history.status).toBe(200);
+    expect(history.body.data).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id, status: 'PICKED_UP', paymentStatus: 'PAID_AT_COUNTER' }),
+      ]),
+    );
     const again = await call('POST', `/staff/orders/${id}/pickup`, staff, {
       expectedVersion: picked.body.data.order.version,
       code,

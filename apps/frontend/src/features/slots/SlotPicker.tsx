@@ -1,12 +1,11 @@
 import { motion, useReducedMotion } from 'framer-motion';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Badge, type BadgeTone } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { fadeUp, reducedFade, staggerContainer } from '../../lib/motion';
 import { useSlots } from './hooks';
 import {
   CROWD_LABEL,
-  UNAVAILABLE_LABEL,
   addDays,
   formatWindow,
   occupancyPercent,
@@ -34,10 +33,17 @@ export interface SlotPickerProps {
   onChange: (slot: Slot | null) => void;
 }
 
+function isBookable(slot: Slot, now: number): boolean {
+  return (
+    slot.bookable &&
+    Date.parse(slot.startsAt) > now &&
+    (!slot.bookingClosesAt || Date.parse(slot.bookingClosesAt) > now)
+  );
+}
+
 /**
- * Pickup window chooser. Unavailable windows (full, closed, inside the cutoff) are shown but cannot
- * be chosen. A choice is re-checked against the server first, so a window that filled up while the
- * student was looking is refused instead of silently selected.
+ * Show only bookable windows. The local clock removes expired choices between server refreshes.
+ * Re-check with the server before selecting a window.
  */
 export function SlotPicker({ outletId, value, onChange }: SlotPickerProps) {
   const reduce = useReducedMotion();
@@ -45,13 +51,38 @@ export function SlotPicker({ outletId, value, onChange }: SlotPickerProps) {
   const [today, setToday] = useState<string | null>(null);
   const slots = useSlots(outletId, date, 30_000);
   const [checking, setChecking] = useState<string | null>(null);
-  const [shaking, setShaking] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [now, setNow] = useState(Date.now);
 
-  // The first response tells us what "today" is in the outlet's timezone.
-  if (today === null && date === undefined && slots.serviceDate) setToday(slots.serviceDate);
+  useEffect(() => {
+    const updateClock = () => setNow(Date.now());
+    const timer = window.setInterval(updateClock, 1_000);
+    window.addEventListener('focus', updateClock);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', updateClock);
+    };
+  }, []);
+
+  // A response for the default date follows the outlet's calendar, including after midnight.
+  if (date === undefined && slots.requestedDate === undefined && slots.serviceDate !== today) {
+    setToday(slots.serviceDate);
+  }
   const tomorrow = today ? addDays(today, 1) : null;
   const viewingTomorrow = date !== undefined && date === tomorrow;
+  const waitingForDay = slots.requestedDate !== date;
+  const available = waitingForDay ? [] : slots.slots.filter((slot) => isBookable(slot, now));
+
+  useEffect(() => {
+    if (!value) return;
+    const current =
+      slots.status === 'ready' && slots.serviceDate === value.serviceDate
+        ? slots.slots.find((slot) => slot.id === value.id)
+        : undefined;
+    if (isBookable(current ?? value, now)) return;
+    onChange(null);
+    setNotice(`${formatWindow(value)} is no longer available. Please pick another window.`);
+  }, [now, onChange, slots.serviceDate, slots.slots, slots.status, value]);
 
   function pickDay(next: 'today' | 'tomorrow') {
     setNotice(null);
@@ -60,15 +91,12 @@ export function SlotPicker({ outletId, value, onChange }: SlotPickerProps) {
   }
 
   async function choose(slot: Slot) {
-    if (!slot.bookable) {
-      setShaking(slot.id);
-      return;
-    }
+    if (checking || !isBookable(slot, Date.now())) return;
     setChecking(slot.id);
     setNotice(null);
     try {
       const fresh = (await slots.reload()).find((s) => s.id === slot.id);
-      if (fresh?.bookable) {
+      if (fresh && isBookable(fresh, Date.now())) {
         onChange(fresh);
       } else {
         onChange(null);
@@ -94,6 +122,7 @@ export function SlotPicker({ outletId, value, onChange }: SlotPickerProps) {
         <button
           type="button"
           aria-pressed={!viewingTomorrow}
+          disabled={checking !== null}
           onClick={() => pickDay('today')}
           className={dayButton(!viewingTomorrow)}
         >
@@ -102,7 +131,7 @@ export function SlotPicker({ outletId, value, onChange }: SlotPickerProps) {
         <button
           type="button"
           aria-pressed={viewingTomorrow}
-          disabled={!tomorrow}
+          disabled={!tomorrow || checking !== null}
           onClick={() => pickDay('tomorrow')}
           className={`${dayButton(viewingTomorrow)} disabled:opacity-50`}
         >
@@ -119,7 +148,7 @@ export function SlotPicker({ outletId, value, onChange }: SlotPickerProps) {
         </p>
       )}
 
-      {slots.status === 'error' && slots.slots.length === 0 && (
+      {slots.status === 'error' && available.length === 0 && (
         <div role="alert" className="card space-y-3 p-6">
           <p className="text-terracotta">{slots.error ?? 'Could not load pickup windows.'}</p>
           <Button variant="secondary" onClick={() => void slots.reload().catch(() => undefined)}>
@@ -128,27 +157,31 @@ export function SlotPicker({ outletId, value, onChange }: SlotPickerProps) {
         </div>
       )}
 
-      {slots.status === 'loading' && slots.slots.length === 0 && (
-        <ul
-          role="status"
-          aria-label="Loading pickup windows"
-          className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
-        >
-          {Array.from({ length: 8 }, (_, i) => (
-            <li key={i} className="skeleton h-24" aria-hidden />
-          ))}
-        </ul>
-      )}
+      {(slots.status === 'loading' || waitingForDay) &&
+        slots.status !== 'error' &&
+        available.length === 0 && (
+          <ul
+            role="status"
+            aria-label="Loading pickup windows"
+            className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
+          >
+            {Array.from({ length: 8 }, (_, i) => (
+              <li key={i} className="skeleton h-24" aria-hidden />
+            ))}
+          </ul>
+        )}
 
-      {slots.status === 'ready' && slots.slots.length === 0 && (
+      {slots.status === 'ready' && !waitingForDay && available.length === 0 && (
         <div className="card p-6">
           <p className="text-ink-soft">
-            No pickup windows are available for this day yet. Please check back later.
+            {viewingTomorrow
+              ? 'No bookable pickup windows tomorrow.'
+              : 'No bookable pickup windows left today. Check tomorrow for more times.'}
           </p>
         </div>
       )}
 
-      {slots.slots.length > 0 && (
+      {available.length > 0 && (
         <motion.div
           role="radiogroup"
           aria-label="Pickup window"
@@ -157,7 +190,7 @@ export function SlotPicker({ outletId, value, onChange }: SlotPickerProps) {
           animate="show"
           className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
         >
-          {slots.slots.map((slot) => {
+          {available.map((slot) => {
             const selected = value?.id === slot.id;
             const pct = occupancyPercent(slot);
             return (
@@ -166,24 +199,13 @@ export function SlotPicker({ outletId, value, onChange }: SlotPickerProps) {
                 type="button"
                 role="radio"
                 aria-checked={selected}
-                aria-disabled={!slot.bookable || undefined}
-                aria-label={`${formatWindow(slot)}, ${
-                  slot.bookable
-                    ? CROWD_LABEL[slot.crowd]
-                    : UNAVAILABLE_LABEL[slot.unavailableReason ?? 'FULL']
-                }`}
+                disabled={checking !== null}
+                aria-label={`${formatWindow(slot)}, ${CROWD_LABEL[slot.crowd]}`}
                 variants={reduce ? reducedFade : fadeUp}
-                animate={shaking === slot.id && !reduce ? { x: [0, -6, 6, -4, 4, 0] } : undefined}
                 transition={{ duration: 0.3 }}
-                onAnimationComplete={() => shaking === slot.id && setShaking(null)}
-                whileTap={reduce || !slot.bookable ? undefined : { scale: 0.98 }}
+                whileTap={reduce ? undefined : { scale: 0.98 }}
                 onClick={() => void choose(slot)}
-                data-unavailable={slot.bookable ? undefined : 'true'}
-                className={`relative min-h-[44px] rounded-card border bg-paper p-3 text-left transition-colors ${
-                  slot.bookable
-                    ? 'border-line hover:border-maroon'
-                    : 'cursor-not-allowed border-line opacity-60'
-                }`}
+                className="relative min-h-[44px] rounded-card border border-line bg-paper p-3 text-left transition-colors hover:border-maroon"
               >
                 {selected && (
                   <motion.span
@@ -195,11 +217,7 @@ export function SlotPicker({ outletId, value, onChange }: SlotPickerProps) {
                 )}
                 <span className="block text-sm font-semibold">{formatWindow(slot)}</span>
                 <span className="mt-2 flex items-center justify-between gap-2">
-                  <Badge tone={slot.bookable ? CROWD_TONE[slot.crowd] : 'neutral'}>
-                    {slot.bookable
-                      ? CROWD_LABEL[slot.crowd]
-                      : UNAVAILABLE_LABEL[slot.unavailableReason ?? 'FULL']}
-                  </Badge>
+                  <Badge tone={CROWD_TONE[slot.crowd]}>{CROWD_LABEL[slot.crowd]}</Badge>
                   <span className="text-xs text-ink-soft">
                     {checking === slot.id ? 'Checking…' : `${slot.remaining} left`}
                   </span>

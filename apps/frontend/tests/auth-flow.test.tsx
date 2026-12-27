@@ -142,7 +142,7 @@ describe('role-specific navigation', () => {
     ).toBeInTheDocument();
   });
 
-  it('students can open their profile and log out', async () => {
+  it('students can sign out from their profile', async () => {
     signedInAs('student');
     const adapter = mount('/app/profile', (c) =>
       c.url === '/auth/logout'
@@ -150,8 +150,7 @@ describe('role-specific navigation', () => {
         : { status: 404 },
     );
     expect(await screen.findByRole('heading', { level: 1, name: /profile/i })).toBeInTheDocument();
-    expect(screen.getByText('student@example.com')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Log out' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
     expect(await screen.findByRole('heading', { name: /welcome back/i })).toBeInTheDocument();
     expect(adapter.calls.some((c) => c.url === '/auth/logout')).toBe(true);
     expect(useAuthStore.getState().accessToken).toBeNull();
@@ -273,14 +272,18 @@ describe('register form', () => {
   }
 
   it('sends ONLY name, email and password: no role can be requested from the UI', async () => {
+    const registered = session('student');
+    registered.user = { ...registered.user, name: 'Asha Rao', email: 'asha@example.com' };
     const adapter = mount('/register', (c) =>
       c.url === '/auth/register'
-        ? { status: 201, data: { success: true, data: session('student') } }
+        ? { status: 201, data: { success: true, data: registered } }
         : { status: 404 },
     );
     await screen.findByRole('heading', { name: /create your account/i });
     fillRegister();
-    expect(await screen.findByRole('heading', { level: 1, name: /hello/i })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Hello, Asha Rao' }),
+    ).toBeInTheDocument();
     expect(JSON.parse(adapter.calls[0]!.data as string)).toEqual({
       name: 'Asha Rao',
       email: 'asha@example.com',

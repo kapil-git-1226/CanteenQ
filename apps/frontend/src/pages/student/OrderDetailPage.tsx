@@ -12,7 +12,7 @@ import { STATUS_LABEL, failureMessage, type OrderStatus } from '../../features/o
 import { toApiError } from '../../lib/api';
 import { checkInOrder } from '../../features/staff/api';
 import { OrderStatusStepper, stepIndex } from '../../features/orders/OrderStatusStepper';
-import { STATUS_TONE } from './OrdersPage';
+import { STATUS_TONE } from './OrderHistory';
 
 /** Orders that are still on their way to pickup (before collected), including pending ones. */
 const isTrackable = (s: OrderStatus): boolean => {
@@ -30,13 +30,15 @@ export function OrderDetailPage() {
   const [cancelError, setCancelError] = useState<string | null>(null);
 
   const [arriving, setArriving] = useState(false);
+  const [arrivalError, setArrivalError] = useState<string | null>(null);
   /** Optional: lets the kitchen see you arrived. Recorded, never inferred. */
   async function arrive() {
     setArriving(true);
+    setArrivalError(null);
     try {
       setOrder(await checkInOrder(id));
-    } catch {
-      /* the next refresh shows the real state */
+    } catch (err) {
+      setArrivalError(toApiError(err).message);
     } finally {
       setArriving(false);
     }
@@ -62,8 +64,8 @@ export function OrderDetailPage() {
           Order
         </h1>
         <div className="double-rule max-w-xs" aria-hidden />
-        <Link to="/app/orders" className="text-sm font-medium text-maroon underline">
-          All orders
+        <Link to="/app/profile" className="text-sm font-medium text-maroon underline">
+          Back to profile
         </Link>
       </div>
 
@@ -97,7 +99,9 @@ export function OrderDetailPage() {
 
           <OrderStatusStepper status={order.status} />
           {order.status === 'FAILED' && <p role="alert">{failureMessage(order.failureReason)}</p>}
-          {order.paymentMethod === 'ONLINE' && (
+          {(order.paymentMethod === 'ONLINE' ||
+            order.paymentStatus === 'PAID_AT_COUNTER' ||
+            isTrackable(order.status)) && (
             <p className="text-sm text-ink-soft" data-testid="payment-summary">
               {paymentSummary(order.paymentMethod, order.paymentStatus)}
             </p>
@@ -165,9 +169,16 @@ export function OrderDetailPage() {
                   You told the kitchen you are here ({formatTime(order.checkInAt)}).
                 </p>
               ) : (
-                <Button variant="secondary" loading={arriving} onClick={() => void arrive()}>
-                  I am here
-                </Button>
+                <>
+                  <Button variant="secondary" loading={arriving} onClick={() => void arrive()}>
+                    I am here
+                  </Button>
+                  {arrivalError && (
+                    <p role="alert" className="text-terracotta">
+                      {arrivalError}
+                    </p>
+                  )}
+                </>
               )}
             </div>
           )}

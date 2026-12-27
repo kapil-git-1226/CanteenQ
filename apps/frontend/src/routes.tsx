@@ -1,4 +1,4 @@
-import { Route } from 'react-router-dom';
+import { Navigate, Route } from 'react-router-dom';
 import { lazy } from 'react';
 import { AppShell } from './components/layout/AppShell';
 import { AnimatedOutlet } from './components/layout/AnimatedOutlet';
@@ -19,7 +19,6 @@ import { TokenDisplayPage } from './pages/public/TokenDisplayPage';
 import { CheckoutPage } from './pages/student/CheckoutPage';
 import { MenuPage } from './pages/student/MenuPage';
 import { OrderDetailPage } from './pages/student/OrderDetailPage';
-import { OrdersPage } from './pages/student/OrdersPage';
 import { ProfilePage } from './pages/student/ProfilePage';
 import { SlotsPage } from './pages/student/SlotsPage';
 
@@ -73,8 +72,9 @@ export const appRoutes = (
       <Route path="/app/menu" element={<MenuPage />} />
       <Route path="/app/slots" element={<SlotsPage />} />
       <Route path="/app/checkout" element={<CheckoutPage />} />
-      <Route path="/app/orders" element={<OrdersPage />} />
+      <Route path="/app/orders" element={<Navigate to="/app/profile" replace />} />
       <Route path="/app/orders/:id" element={<OrderDetailPage />} />
+      <Route path="/app/history" element={<Navigate to="/app/profile" replace />} />
       <Route path="/app/profile" element={<ProfilePage />} />
     </Route>
     <Route

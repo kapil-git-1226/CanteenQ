@@ -828,7 +828,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": ["Breakfast", "Main Course", "Snacks", "Beverages"]
+              "enum": ["Breakfast", "Lunch", "Dinner", "Snacks", "Beverages", "Main Course"]
             }
           },
           {
@@ -965,12 +965,13 @@
                   "description": { "default": "", "type": "string", "maxLength": 500 },
                   "category": {
                     "type": "string",
-                    "enum": ["Breakfast", "Main Course", "Snacks", "Beverages"]
+                    "enum": ["Breakfast", "Lunch", "Dinner", "Snacks", "Beverages", "Main Course"]
                   },
                   "imageUrl": {
                     "anyOf": [
                       { "type": "string", "const": "" },
-                      { "type": "string", "format": "uri" }
+                      { "type": "string", "format": "uri" },
+                      { "type": "string", "pattern": "^\\/menu-photos\\/[a-z0-9-]+\\.webp$" }
                     ]
                   },
                   "pricePaise": { "type": "integer", "minimum": 0, "maximum": 10000000 },
@@ -1038,12 +1039,13 @@
                   "description": { "type": "string", "maxLength": 500 },
                   "category": {
                     "type": "string",
-                    "enum": ["Breakfast", "Main Course", "Snacks", "Beverages"]
+                    "enum": ["Breakfast", "Lunch", "Dinner", "Snacks", "Beverages", "Main Course"]
                   },
                   "imageUrl": {
                     "anyOf": [
                       { "type": "string", "const": "" },
-                      { "type": "string", "format": "uri" }
+                      { "type": "string", "format": "uri" },
+                      { "type": "string", "pattern": "^\\/menu-photos\\/[a-z0-9-]+\\.webp$" }
                     ]
                   },
                   "pricePaise": { "type": "integer", "minimum": 0, "maximum": 10000000 },
@@ -1700,6 +1702,12 @@
             "in": "query",
             "required": false,
             "schema": { "default": 20, "type": "integer", "minimum": 1, "maximum": 100 }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "const": "PICKED_UP" }
           }
         ],
         "responses": {

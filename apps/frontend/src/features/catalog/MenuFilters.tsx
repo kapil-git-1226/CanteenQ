@@ -67,8 +67,17 @@ const chip = (active: boolean) =>
   }`;
 
 /** Search box, category chips and a veg / non-veg selector. */
-export function MenuFilterBar({ state }: { state: FilterState }) {
+export function MenuFilterBar({
+  state,
+  showLegacyCategory = true,
+}: {
+  state: FilterState;
+  showLegacyCategory?: boolean;
+}) {
   const { search, setSearch, category, setCategory, veg, setVeg } = state;
+  const categories = showLegacyCategory
+    ? CATEGORIES
+    : CATEGORIES.filter((c) => c !== 'Main Course');
   return (
     <div className="space-y-4" role="search" aria-label="Filter menu">
       <Input
@@ -88,7 +97,7 @@ export function MenuFilterBar({ state }: { state: FilterState }) {
         >
           All
         </button>
-        {CATEGORIES.map((c) => (
+        {categories.map((c) => (
           <button
             key={c}
             type="button"

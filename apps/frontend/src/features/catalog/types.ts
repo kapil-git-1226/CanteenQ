@@ -2,7 +2,14 @@
  * Client-side mirror of `@canteenq/contracts` catalog DTOs (the frontend does not import workspace
  * packages). The server stays the authority; these shapes only describe what it returns.
  */
-export const CATEGORIES = ['Breakfast', 'Main Course', 'Snacks', 'Beverages'] as const;
+export const CATEGORIES = [
+  'Breakfast',
+  'Lunch',
+  'Dinner',
+  'Snacks',
+  'Beverages',
+  'Main Course',
+] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 export interface Outlet {

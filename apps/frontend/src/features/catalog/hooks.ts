@@ -16,7 +16,11 @@ export function useDebouncedValue<T>(value: T, delayMs = 300): T {
   return debounced;
 }
 
-export function useOutlets(): { status: LoadStatus; outlets: Outlet[]; error: string | null } {
+export function useOutlets(load = listOutlets): {
+  status: LoadStatus;
+  outlets: Outlet[];
+  error: string | null;
+} {
   const [state, setState] = useState<{
     status: LoadStatus;
     outlets: Outlet[];
@@ -24,14 +28,14 @@ export function useOutlets(): { status: LoadStatus; outlets: Outlet[]; error: st
   }>({ status: 'loading', outlets: [], error: null });
   useEffect(() => {
     const ctrl = new AbortController();
-    listOutlets(ctrl.signal)
+    load(ctrl.signal)
       .then((outlets) => setState({ status: 'ready', outlets, error: null }))
       .catch((err: unknown) => {
         if (axios.isCancel(err)) return;
         setState({ status: 'error', outlets: [], error: toApiError(err).message });
       });
     return () => ctrl.abort();
-  }, []);
+  }, [load]);
   return state;
 }
 

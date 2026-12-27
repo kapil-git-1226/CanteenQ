@@ -173,6 +173,7 @@ export type DisplayBoard = z.infer<typeof displayBoardSchema>;
 export const orderListQuerySchema = z.strictObject({
   page: z.coerce.number().int().min(1).max(10_000).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
+  status: z.literal('PICKED_UP').optional(),
 });
 
 export const checkoutAcceptedSchema = z.object({

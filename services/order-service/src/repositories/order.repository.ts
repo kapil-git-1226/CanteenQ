@@ -53,8 +53,9 @@ export class OrderRepository {
     userId: string,
     page: number,
     limit: number,
+    status?: 'PICKED_UP',
   ): Promise<{ items: OrderRecord[]; total: number }> {
-    const filter = { userId };
+    const filter = { userId, ...(status ? { status } : {}) };
     const [items, total] = await Promise.all([
       OrderModel.find(filter)
         .sort({ createdAt: -1, _id: -1 }) // _id breaks ties so pages never overlap

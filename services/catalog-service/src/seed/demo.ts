@@ -1,10 +1,8 @@
 /**
- * Demo catalog for local development: one outlet (`main-canteen`, matching auth's seeded staff
- * outlet), four categories, about twenty Indian food items. Idempotent: existing outlet/items are
- * left untouched. Refuses to run in production. Image URLs are deterministic placeholders
- * (picsum.photos), not licensed food photography — see README "Known limitations".
+ * Local demo catalog for the main canteen. Existing items keep their price, stock and availability.
+ * The seed upgrades photos and meal categories on items that still use the old demo placeholder.
  */
-import { OUTLET_MAIN_ID } from '@canteenq/contracts';
+import { OUTLET_MAIN_ID, type Category } from '@canteenq/contracts';
 import mongoose from 'mongoose';
 import { z } from 'zod';
 import { ensureIndexes } from '../db/indexes.js';
@@ -25,7 +23,7 @@ if (env.NODE_ENV === 'production') {
 
 interface DemoItem {
   name: string;
-  category: 'Breakfast' | 'Main Course' | 'Snacks' | 'Beverages';
+  category: Category;
   pricePaise: number;
   isVeg: boolean;
   prepTimeMins: number;
@@ -33,7 +31,7 @@ interface DemoItem {
   description: string;
 }
 
-const placeholderImage = (seed: string) => `https://picsum.photos/seed/canteenq-${seed}/480/320`;
+const photoSlug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
 export const DEMO_ITEMS: DemoItem[] = [
   {
@@ -83,7 +81,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     name: 'Veg Thali',
-    category: 'Main Course',
+    category: 'Lunch',
     pricePaise: 9000,
     isVeg: true,
     prepTimeMins: 15,
@@ -92,7 +90,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     name: 'Rajma Chawal',
-    category: 'Main Course',
+    category: 'Lunch',
     pricePaise: 7000,
     isVeg: true,
     prepTimeMins: 15,
@@ -101,7 +99,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     name: 'Chole Kulche',
-    category: 'Main Course',
+    category: 'Lunch',
     pricePaise: 7000,
     isVeg: true,
     prepTimeMins: 12,
@@ -110,7 +108,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     name: 'Paneer Butter Masala + Rice',
-    category: 'Main Course',
+    category: 'Dinner',
     pricePaise: 9500,
     isVeg: true,
     prepTimeMins: 15,
@@ -119,7 +117,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     name: 'Veg Biryani',
-    category: 'Main Course',
+    category: 'Lunch',
     pricePaise: 8000,
     isVeg: true,
     prepTimeMins: 18,
@@ -128,7 +126,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     name: 'Egg Curry + Rice',
-    category: 'Main Course',
+    category: 'Dinner',
     pricePaise: 8500,
     isVeg: false,
     prepTimeMins: 15,
@@ -137,7 +135,7 @@ export const DEMO_ITEMS: DemoItem[] = [
   },
   {
     name: 'Chicken Curry + Rice',
-    category: 'Main Course',
+    category: 'Dinner',
     pricePaise: 11000,
     isVeg: false,
     prepTimeMins: 20,
@@ -225,6 +223,42 @@ export const DEMO_ITEMS: DemoItem[] = [
     dailyStockLimit: null,
     description: 'Fresh lime with soda.',
   },
+  {
+    name: 'Dal Tadka',
+    category: 'Lunch',
+    pricePaise: 5500,
+    isVeg: true,
+    prepTimeMins: 10,
+    dailyStockLimit: 40,
+    description: 'Yellow lentils finished with cumin, garlic and a chilli tempering.',
+  },
+  {
+    name: 'Dal Makhani',
+    category: 'Dinner',
+    pricePaise: 7500,
+    isVeg: true,
+    prepTimeMins: 12,
+    dailyStockLimit: 35,
+    description: 'Slow-cooked black lentils with tomatoes, butter and cream.',
+  },
+  {
+    name: 'Matar Paneer',
+    category: 'Dinner',
+    pricePaise: 8500,
+    isVeg: true,
+    prepTimeMins: 15,
+    dailyStockLimit: 30,
+    description: 'Paneer cubes and green peas in a spiced tomato gravy.',
+  },
+  {
+    name: 'Mango Lassi',
+    category: 'Beverages',
+    pricePaise: 4000,
+    isVeg: true,
+    prepTimeMins: 4,
+    dailyStockLimit: null,
+    description: 'Chilled mango blended with yoghurt.',
+  },
 ];
 
 async function main(): Promise<void> {
@@ -250,15 +284,18 @@ async function main(): Promise<void> {
     }
 
     for (const item of DEMO_ITEMS) {
+      const match = { outletId: OUTLET_MAIN_ID, name: item.name };
+      const slug = photoSlug(item.name);
+      const imageUrl = `/menu-photos/${slug.replace(/-$/, '')}.webp`;
       const res = await MenuItemModel.updateOne(
-        { outletId: OUTLET_MAIN_ID, name: item.name },
+        match,
         {
           $setOnInsert: {
             outletId: OUTLET_MAIN_ID,
             name: item.name,
             description: item.description,
             category: item.category,
-            imageUrl: placeholderImage(item.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')),
+            imageUrl,
             pricePaise: item.pricePaise,
             isVeg: item.isVeg,
             isAvailable: true,
@@ -270,6 +307,18 @@ async function main(): Promise<void> {
         },
         { upsert: true },
       );
+      const legacy = {
+        ...match,
+        isDeleted: false,
+        imageUrl: `https://picsum.photos/seed/canteenq-${slug}/480/320`,
+      };
+      if (item.category === 'Lunch' || item.category === 'Dinner') {
+        await MenuItemModel.updateOne(
+          { ...legacy, category: 'Main Course' },
+          { $set: { category: item.category, imageUrl }, $inc: { version: 1 } },
+        );
+      }
+      await MenuItemModel.updateOne(legacy, { $set: { imageUrl }, $inc: { version: 1 } });
       process.stdout.write(
         `${res.upsertedCount ? 'created' : 'exists '} item ${item.category.padEnd(12)} ${item.name}\n`,
       );

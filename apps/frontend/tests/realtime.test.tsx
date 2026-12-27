@@ -156,13 +156,28 @@ describe('live order tracking', () => {
         : { status: 404 },
     );
     await screen.findByRole('list', { name: 'Order progress' });
-    act(() => sockets[0]!.connect());
+    await act(async () => sockets[0]!.connect());
     const before = adapter.calls.length;
     act(() =>
       sockets[0]!.receive('order:status', { orderId: 'c'.repeat(24), status: 'READY', version: 2 }),
     );
     await new Promise((r) => setTimeout(r, 100));
     expect(adapter.calls.length).toBe(before);
+  });
+
+  it('refreshes the order after the socket drops, without waiting for a reconnect', async () => {
+    signedInAs('student');
+    let status: Order['status'] = 'PLACED';
+    mount(`/app/orders/${ORDER_ID}`, (c) =>
+      c.url === `/orders/${ORDER_ID}`
+        ? { status: 200, data: { success: true, data: { order: order({ status }) } } }
+        : { status: 404 },
+    );
+    await screen.findByRole('list', { name: 'Order progress' });
+    await act(async () => sockets[0]!.connect());
+    status = 'READY';
+    act(() => sockets[0]!.drop());
+    expect(await screen.findByText('Your order is ready for pickup.')).toBeInTheDocument();
   });
 
   it('rejoins the room and refetches after a reconnect, because a new connection has no rooms', async () => {

@@ -60,9 +60,9 @@ export function MenuCard({ item, children }: MenuCardProps) {
       data-sold-out={orderable ? undefined : 'true'}
       className="card flex flex-col overflow-hidden"
     >
-      <div className="relative aspect-[4/3] bg-line">
-        <div className={orderable ? 'h-full w-full' : 'h-full w-full opacity-50 grayscale'}>
-          <ItemImage src={item.imageUrl} />
+      <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-line">
+        <div className={`absolute inset-0 ${orderable ? '' : 'opacity-50 grayscale'}`}>
+          <ItemImage key={item.imageUrl} src={item.imageUrl} />
         </div>
         {status && (
           <span className="absolute inset-0 flex items-center justify-center bg-ink/40 text-lg font-semibold uppercase tracking-wide text-white">

@@ -256,8 +256,9 @@ hours from the catalog, so keep `catalog-service` running.
 
 ## What Phase 2 adds
 
-- **Catalog service:** outlets, menu items (integer paise, four categories) and per-day stock. One
-  seeded outlet (`main-canteen`) with 21 Indian dishes and placeholder images.
+- **Catalog service:** outlets, menu items priced in paise, and per-day stock. The seeded
+  `main-canteen` menu has 25 dishes across breakfast, lunch, dinner, snacks, and beverages,
+  with locally served food photos and attribution on the menu page.
 - **Atomic stock reservation:** reserve, confirm and release run as RabbitMQ commands (the order
   service drives them from Phase 4). A multi-item reserve is one transaction, duplicates are
   idempotent, a release that arrives first leaves a tombstone, and a worker expires unconfirmed holds.
@@ -314,6 +315,17 @@ npm run seed:demo        # idempotent, refuses to run in production
 
 The shared password is generated into your git-ignored `.env` as `DEMO_PASSWORD`. It is not stored in
 the repository. Sign in at <http://localhost:5173/login>.
+
+### Campus canteens
+
+With the local Compose stack running and `npm run seed:demo` complete, run
+`npm run seed:campus` to set up Tower Mess, D Cafe, and Sketch Cafe. Each outlet
+gets a starter menu with food photos and a dedicated staff account. The script
+stores unique passwords in `.secrets/campus-staff.json` and reuses them on
+subsequent runs. Staff use the same sign-in page as students.
+
+The starter dishes, prices, and 08:00–20:00 hours are sample data. Set the actual
+menu and hours through the administrator before using these outlets on campus.
 
 ### Auth API (through the gateway, prefix `/api/v1`)
 

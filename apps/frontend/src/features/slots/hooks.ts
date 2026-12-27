@@ -48,6 +48,8 @@ export function useSlotConfig(outletId: string | null): SlotConfigState {
 export interface SlotsState {
   status: LoadStatus;
   slots: Slot[];
+  /** The date parameter used to fetch the displayed response. */
+  requestedDate: string | undefined;
   /** The service date the server resolved (today in the outlet's timezone when none was asked). */
   serviceDate: string | null;
   error: string | null;
@@ -67,6 +69,7 @@ export function useSlots(
   const [state, setState] = useState<Omit<SlotsState, 'reload'>>({
     status: 'loading',
     slots: [],
+    requestedDate: undefined,
     serviceDate: null,
     error: null,
   });
@@ -78,7 +81,13 @@ export function useSlots(
     setState((s) => ({ ...s, status: 'loading', error: null }));
     listSlots(outletId, date, ctrl.signal)
       .then((r) => {
-        setState({ status: 'ready', slots: r.slots, serviceDate: r.serviceDate, error: null });
+        setState({
+          status: 'ready',
+          slots: r.slots,
+          requestedDate: date,
+          serviceDate: r.serviceDate,
+          error: null,
+        });
       })
       .catch((err: unknown) => {
         if (axios.isCancel(err)) return;
@@ -96,7 +105,13 @@ export function useSlots(
   const reload = useCallback(async (): Promise<Slot[]> => {
     if (!outletId) return [];
     const r = await listSlots(outletId, date);
-    setState({ status: 'ready', slots: r.slots, serviceDate: r.serviceDate, error: null });
+    setState({
+      status: 'ready',
+      slots: r.slots,
+      requestedDate: date,
+      serviceDate: r.serviceDate,
+      error: null,
+    });
     return r.slots;
   }, [outletId, date]);
 

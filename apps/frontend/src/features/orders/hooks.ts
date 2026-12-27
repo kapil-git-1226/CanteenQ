@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { toApiError } from '../../lib/api';
 import type { LoadStatus } from '../catalog/hooks';
 import { useRealtime } from '../realtime/RealtimeProvider';
@@ -33,8 +33,7 @@ export function useOrder(orderId: string | null, intervalMs = 1_000): OrderState
   });
   const [nonce, setNonce] = useState(0);
   const realtime = useRealtime();
-  const connected = useRef(false);
-  connected.current = realtime?.status === 'connected';
+  const connected = realtime?.status === 'connected';
   const on = realtime?.on;
   const join = realtime?.join;
   const onReconnect = realtime?.onReconnect;
@@ -66,7 +65,7 @@ export function useOrder(orderId: string | null, intervalMs = 1_000): OrderState
         if (stopped) return;
         setState({ status: 'ready', order, error: null, notFound: false });
         if (isInFlight(order.status)) next = intervalMs;
-        else if (isKitchenLive(order.status) && !connected.current) next = FALLBACK_POLL_MS;
+        else if (isKitchenLive(order.status) && !connected) next = FALLBACK_POLL_MS;
       } catch (err) {
         if (stopped || axios.isCancel(err)) return;
         const e = toApiError(err);
@@ -86,7 +85,7 @@ export function useOrder(orderId: string | null, intervalMs = 1_000): OrderState
       ctrl.abort();
       if (timer) clearTimeout(timer);
     };
-  }, [orderId, intervalMs, nonce]);
+  }, [orderId, intervalMs, nonce, connected]);
 
   /** Show a fresher copy (for example the cancel response) and resume polling if it is in flight. */
   const setOrder = useCallback((order: Order) => {
@@ -104,7 +103,7 @@ export interface MyOrdersState {
   reload: () => void;
 }
 
-export function useMyOrders(page: number, limit = 10): MyOrdersState {
+export function useMyOrders(page: number, limit = 10, orderStatus?: 'PICKED_UP'): MyOrdersState {
   const [state, setState] = useState<Omit<MyOrdersState, 'reload'>>({
     status: 'loading',
     orders: [],
@@ -116,14 +115,14 @@ export function useMyOrders(page: number, limit = 10): MyOrdersState {
   useEffect(() => {
     const ctrl = new AbortController();
     setState((s) => ({ ...s, status: 'loading', error: null }));
-    listMyOrders(page, limit, ctrl.signal)
+    listMyOrders(page, limit, ctrl.signal, orderStatus)
       .then((r) => setState({ status: 'ready', orders: r.orders, total: r.total, error: null }))
       .catch((err: unknown) => {
         if (axios.isCancel(err)) return;
         setState((s) => ({ ...s, status: 'error', error: toApiError(err).message }));
       });
     return () => ctrl.abort();
-  }, [page, limit, nonce]);
+  }, [page, limit, nonce, orderStatus]);
 
   const reload = useCallback(() => setNonce((n) => n + 1), []);
   return { ...state, reload };

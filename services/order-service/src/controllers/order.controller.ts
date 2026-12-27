@@ -46,8 +46,8 @@ export class OrderController {
 
   mine: RequestHandler = async (req, res) => {
     const auth = getAuth(res);
-    const { page, limit } = orderListQuerySchema.parse(req.query);
-    const { items, total } = await this.services.orders.listByUser(auth.sub, page, limit);
+    const { page, limit, status } = orderListQuerySchema.parse(req.query);
+    const { items, total } = await this.services.orders.listByUser(auth.sub, page, limit, status);
     res.json({
       success: true,
       data: items.map((o) => this.dto(o, true)),

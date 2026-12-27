@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/Button';
 import { formatPrice } from '../../features/catalog/types';
 import { useMyOrders } from '../../features/orders/hooks';
 import { STATUS_LABEL, type Order, type OrderStatus } from '../../features/orders/types';
+import { paymentSummary } from '../../features/payments/types';
 
 export const STATUS_TONE: Partial<Record<OrderStatus, BadgeTone>> = {
   PLACED: 'success',
@@ -23,21 +24,18 @@ const PAGE_SIZE = 10;
 const canReorder = (o: Order): boolean =>
   o.items.length > 0 && o.items.every((i) => i.name !== null && i.pricePaise !== null);
 
-export function OrdersPage() {
+export function OrderHistory() {
   const navigate = useNavigate();
   const reorder = useCartStore((s) => s.reorder);
   const [page, setPage] = useState(1);
-  const { status, orders, total, error, reload } = useMyOrders(page, PAGE_SIZE);
+  const { status, orders, total, error, reload } = useMyOrders(page, PAGE_SIZE, 'PICKED_UP');
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
-    <section aria-labelledby="orders-heading" className="space-y-6">
-      <div className="space-y-2">
-        <h1 id="orders-heading" className="text-4xl">
-          My orders
-        </h1>
-        <div className="double-rule max-w-xs" aria-hidden />
-      </div>
+    <section aria-labelledby="order-history" className="space-y-4">
+      <h2 id="order-history" className="text-2xl">
+        Order history
+      </h2>
 
       {status === 'loading' && orders.length === 0 && (
         <div role="status" aria-label="Loading orders" className="skeleton h-24 w-full" />
@@ -52,7 +50,7 @@ export function OrdersPage() {
       )}
       {status === 'ready' && orders.length === 0 && (
         <div className="card space-y-3 p-6">
-          <p className="text-ink-soft">You have not placed any orders yet.</p>
+          <p className="text-ink-soft">No completed orders yet.</p>
           <Link to="/app/menu" className="font-medium text-maroon underline">
             Browse the menu
           </Link>
@@ -67,15 +65,30 @@ export function OrdersPage() {
                 to={`/app/orders/${o.id}`}
                 className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3 p-4"
               >
-                <div>
+                <div className="min-w-0">
                   <p className="font-semibold">
                     {o.tokenNumber !== null ? `Token ${o.tokenNumber}` : 'No token yet'} ·{' '}
                     {o.items.reduce((n, i) => n + i.qty, 0)} items
                   </p>
                   <p className="text-sm text-ink-soft">
-                    {new Date(o.createdAt).toLocaleString()}
+                    {o.pickedUpAt
+                      ? `Collected ${new Date(o.pickedUpAt).toLocaleString()}`
+                      : new Date(o.createdAt).toLocaleString()}
                     {o.totalPaise !== null ? ` · ${formatPrice(o.totalPaise)}` : ''}
                   </p>
+                  <ul aria-label="Items" className="mt-2 text-sm">
+                    {o.items.map((item) => (
+                      <li key={item.menuItemId}>
+                        {item.qty} × {item.name ?? 'Menu item'}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-2 text-sm text-ink-soft">
+                    {paymentSummary(o.paymentMethod, o.paymentStatus)}
+                  </p>
+                  <span className="mt-2 inline-block text-sm font-medium text-maroon underline">
+                    View details
+                  </span>
                 </div>
                 <Badge tone={STATUS_TONE[o.status] ?? 'neutral'}>{STATUS_LABEL[o.status]}</Badge>
               </Link>

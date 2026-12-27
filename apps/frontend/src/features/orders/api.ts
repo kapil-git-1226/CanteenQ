@@ -31,9 +31,10 @@ export async function listMyOrders(
   page: number,
   limit: number,
   signal?: AbortSignal,
+  status?: 'PICKED_UP',
 ): Promise<{ orders: Order[]; total: number }> {
   const res = await api.get<{ data: Order[]; meta: { total: number } }>('/orders/mine', {
-    params: { page, limit },
+    params: { page, limit, status },
     ...(signal ? { signal } : {}),
   });
   return { orders: res.data.data, total: res.data.meta.total };

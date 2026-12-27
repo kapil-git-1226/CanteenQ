@@ -12,8 +12,8 @@ import { envelopeError, makeAdapter, signedInAs, type Handler } from './helpers'
 
 const originalAdapter = api.defaults.adapter;
 const OUTLET: Outlet = {
-  id: 'main-canteen',
-  name: 'Main Canteen',
+  id: 'tower-mess',
+  name: 'Tower Mess',
   location: 'Block A',
   timezone: 'Asia/Kolkata',
   openTime: '08:00',
@@ -23,7 +23,7 @@ const OUTLET: Outlet = {
 };
 const item = (id: string, over: Partial<MenuItem> = {}): MenuItem => ({
   id,
-  outletId: 'main-canteen',
+  outletId: 'tower-mess',
   name: `Dish ${id}`,
   description: '',
   category: 'Snacks',
@@ -39,7 +39,7 @@ const item = (id: string, over: Partial<MenuItem> = {}): MenuItem => ({
 });
 const SLOT: Slot = {
   id: 'a'.repeat(24),
-  outletId: 'main-canteen',
+  outletId: 'tower-mess',
   serviceDate: '2030-06-10',
   startTime: '12:00',
   endTime: '12:15',
@@ -59,7 +59,7 @@ const ORDER_ID = 'b'.repeat(24);
 const order = (over: Partial<Order> = {}): Order => ({
   id: ORDER_ID,
   status: 'PENDING_CHECKOUT',
-  outletId: 'main-canteen',
+  outletId: 'tower-mess',
   slotId: SLOT.id,
   serviceDate: '2030-06-10',
   slotStartsAt: SLOT.startsAt,
@@ -95,6 +95,9 @@ function baseApi(extra: Handler): Handler {
         status: 200,
         data: { success: true, data: [OUTLET], meta: { page: 1, limit: 100, total: 1 } },
       };
+    }
+    if (c.method === 'get' && c.url === `/outlets/${OUTLET.id}`) {
+      return { status: 200, data: { success: true, data: { outlet: OUTLET } } };
     }
     if (c.method === 'get' && c.url?.endsWith('/slots')) {
       return {
@@ -220,6 +223,9 @@ describe('checkout', () => {
           data: { success: true, data: { order: polls < 2 ? order() : PLACED } },
         };
       }
+      if (c.method === 'get' && c.url === '/orders/mine') {
+        return { status: 200, data: { success: true, data: [PLACED], meta: { total: 1 } } };
+      }
       return { status: 404 };
     });
     const r = await screen.findByRole('radio', { name: /12:00 PM – 12:15 PM, Quiet/ });
@@ -235,12 +241,16 @@ describe('checkout', () => {
     const [call] = posts(adapter);
     expect(call!.headers.get('Idempotency-Key')).toMatch(/^[0-9a-f-]{36}$/);
     expect(JSON.parse(call!.data as string)).toEqual({
-      outletId: 'main-canteen',
+      outletId: 'tower-mess',
       slotId: SLOT.id,
       items: [{ menuItemId: 'm1', qty: 2 }],
       paymentMethod: 'PAY_AT_COUNTER',
     });
     expect(useCartStore.getState().lines).toHaveLength(0);
+    fireEvent.click(screen.getByRole('link', { name: 'View order' }));
+    expect(await screen.findByTestId('pickup-code')).toHaveTextContent(PLACED.pickupCode!);
+    fireEvent.click(screen.getByRole('link', { name: 'Back to profile' }));
+    await waitFor(() => expect(screen.getByRole('heading', { name: /^Profile$/ })).toBeVisible());
   }, 15_000);
 
   it('sends the chosen payment method, and shows the payment step for an online order', async () => {
@@ -361,29 +371,87 @@ describe('checkout', () => {
     mount('/app/checkout', () => ({ status: 404 }));
     expect(await screen.findByText('Your cart is empty.')).toBeInTheDocument();
   });
-});
 
-describe('orders', () => {
-  it('lists my orders with their status', async () => {
-    mount('/app/orders', (c) =>
-      c.url === '/orders/mine'
+  it('opens the cancelled order when resuming checkout after cancellation', async () => {
+    useCartStore.getState().setPending(ORDER_ID);
+    mount('/app/checkout', (c) =>
+      c.url === `/orders/${ORDER_ID}`
         ? {
             status: 200,
-            data: { success: true, data: [PLACED], meta: { page: 1, limit: 10, total: 1 } },
+            data: {
+              success: true,
+              data: { order: order({ status: 'CANCELLED', tokenNumber: 7 }) },
+            },
           }
         : { status: 404 },
     );
-    const list = await screen.findByRole('list', { name: 'Orders' });
-    expect(within(list).getByText('Token 7 · 2 items')).toBeInTheDocument();
-    expect(within(list).getByText('Placed')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Cancelled' })).toBeInTheDocument();
+    expect(screen.queryByText('Order placed')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: 'View order' }));
+    expect(await screen.findByText('This order was cancelled.')).toBeInTheDocument();
+    expect(screen.queryByTestId('payment-summary')).not.toBeInTheDocument();
+  });
+});
+
+describe('orders', () => {
+  it('lets a student resume tracking a recent active order from the homepage', async () => {
+    mount('/app', (c) => {
+      if (c.url === '/orders/mine') {
+        return { status: 200, data: { success: true, data: [PLACED], meta: { total: 1 } } };
+      }
+      if (c.url === `/orders/${ORDER_ID}`) {
+        return {
+          status: 200,
+          data: { success: true, data: { order: { ...PLACED, status: 'READY' } } },
+        };
+      }
+      return { status: 404 };
+    });
+    expect(
+      await screen.findByRole('heading', { name: 'Your order · Token 7' }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('Your order is ready for pickup.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: 'View order' }));
+    expect(await screen.findByTestId('pickup-code')).toBeInTheDocument();
   });
 
-  it('reorders a priced order into the cart and opens checkout', async () => {
-    mount('/app/orders', (c) =>
+  it('shows collected items and payment details beneath the profile', async () => {
+    const completed = {
+      ...PLACED,
+      status: 'PICKED_UP',
+      paymentStatus: 'PAID_AT_COUNTER',
+      pickedUpAt: SLOT.startsAt,
+    };
+    const adapter = mount('/app/profile', (c) =>
       c.url === '/orders/mine'
         ? {
             status: 200,
-            data: { success: true, data: [PLACED], meta: { page: 1, limit: 10, total: 1 } },
+            data: { success: true, data: [completed], meta: { total: 1 } },
+          }
+        : { status: 404 },
+    );
+    expect(await screen.findByText('2 × Dish m1')).toBeInTheDocument();
+    expect(screen.getByText('Paid at the counter')).toBeInTheDocument();
+    expect(screen.getByText(/Collected .*₹100/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /View details/ })).toHaveAttribute(
+      'href',
+      `/app/orders/${ORDER_ID}`,
+    );
+    expect(adapter.calls.find((c) => c.url === '/orders/mine')?.params).toMatchObject({
+      status: 'PICKED_UP',
+    });
+  });
+
+  it('reorders a priced order into the cart and opens checkout', async () => {
+    mount('/app/profile', (c) =>
+      c.url === '/orders/mine'
+        ? {
+            status: 200,
+            data: {
+              success: true,
+              data: [{ ...PLACED, status: 'PICKED_UP' }],
+              meta: { page: 1, limit: 10, total: 1 },
+            },
           }
         : { status: 404 },
     );
@@ -398,11 +466,10 @@ describe('orders', () => {
 
   it('does not offer reorder for an order that was never priced', async () => {
     const unpriced = order({
-      status: 'FAILED',
-      failureReason: 'SLOT_FULL',
+      status: 'PICKED_UP',
       items: [{ menuItemId: 'm1', name: null, pricePaise: null, qty: 1 }],
     });
-    mount('/app/orders', (c) =>
+    mount('/app/profile', (c) =>
       c.url === '/orders/mine'
         ? {
             status: 200,
@@ -484,4 +551,33 @@ describe('orders', () => {
     expect(await screen.findByText('Cancelled', {}, { timeout: 4000 })).toBeInTheDocument();
     expect(screen.queryByTestId('pickup-code')).not.toBeInTheDocument();
   }, 15_000);
+
+  it('shows counter payment instructions and lets a student retry a failed check-in', async () => {
+    let attempts = 0;
+    mount(`/app/orders/${ORDER_ID}`, (c) => {
+      if (c.method === 'post' && c.url === `/orders/${ORDER_ID}/check-in`) {
+        attempts += 1;
+        return attempts === 1
+          ? envelopeError(503, 'UNAVAILABLE', 'Please try again.')
+          : {
+              status: 200,
+              data: {
+                success: true,
+                data: { order: { ...PLACED, checkInAt: SLOT.startsAt } },
+              },
+            };
+      }
+      return c.url === `/orders/${ORDER_ID}`
+        ? { status: 200, data: { success: true, data: { order: PLACED } } }
+        : { status: 404 };
+    });
+    expect(await screen.findByTestId('payment-summary')).toHaveTextContent(
+      'Pay at the counter when you collect',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'I am here' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Please try again.');
+    fireEvent.click(screen.getByRole('button', { name: 'I am here' }));
+    expect(await screen.findByText(/You told the kitchen you are here/)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
 });

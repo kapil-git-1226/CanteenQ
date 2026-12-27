@@ -9,7 +9,7 @@ import { useCartStore } from '../../store/cart';
 import { PaymentPanel } from '../payments/PaymentPanel';
 import { refundMessage } from '../payments/types';
 import { useOrder } from './hooks';
-import { failureMessage } from './types';
+import { failureMessage, isKitchenLive, STATUS_LABEL } from './types';
 
 /**
  * Follows an accepted checkout until it settles. The order is only reported as placed once the
@@ -21,11 +21,11 @@ export function CheckoutProgress({ orderId }: { orderId: string }) {
   const clear = useCartStore((s) => s.clear);
   const newAttempt = useCartStore((s) => s.newAttempt);
   const reduce = useReducedMotion();
-  const placed = order?.status === 'PLACED';
+  const confirmed = order !== null && (isKitchenLive(order.status) || order.tokenNumber !== null);
 
   useEffect(() => {
-    if (placed) completeCheckout();
-  }, [placed, completeCheckout]);
+    if (confirmed) completeCheckout();
+  }, [confirmed, completeCheckout]);
 
   if (notFound) {
     return (
@@ -85,6 +85,17 @@ export function CheckoutProgress({ orderId }: { orderId: string }) {
             : 'You have not been charged and nothing is reserved.'}
         </p>
         <Button onClick={newAttempt}>Back to my cart</Button>
+      </div>
+    );
+  }
+
+  if (!isKitchenLive(order.status)) {
+    return (
+      <div className="card space-y-4 p-6">
+        <h2 className="text-2xl">{STATUS_LABEL[order.status]}</h2>
+        <Link to={`/app/orders/${order.id}`} onClick={newAttempt} className="text-maroon underline">
+          View order
+        </Link>
       </div>
     );
   }

@@ -10,8 +10,8 @@ import { envelopeError, makeAdapter, session, signedInAs, user, type Handler } f
 const originalAdapter = api.defaults.adapter;
 
 const OUTLET: Outlet = {
-  id: 'main-canteen',
-  name: 'Main Canteen',
+  id: 'tower-mess',
+  name: 'Tower Mess',
   location: 'Block A',
   timezone: 'Asia/Kolkata',
   openTime: '08:00',
@@ -22,7 +22,7 @@ const OUTLET: Outlet = {
 
 function dish(over: Partial<MenuItem> & { id: string; name: string }): MenuItem {
   return {
-    outletId: 'main-canteen',
+    outletId: 'tower-mess',
     description: '',
     category: 'Main Course',
     imageUrl: null,
@@ -86,6 +86,10 @@ function catalog(items: MenuItem[], extra?: Handler, outlets: Outlet[] = [OUTLET
         },
       };
     }
+    const outlet = outlets.find((entry) => c.url === `/outlets/${entry.id}`);
+    if (c.method === 'get' && outlet) {
+      return { status: 200, data: { success: true, data: { outlet } } };
+    }
     if (c.method === 'get' && c.url?.endsWith('/menu')) return listBody(items);
     return extra?.(c) ?? { status: 404 };
   };
@@ -134,14 +138,20 @@ describe('student menu', () => {
     expect(
       within(cardOf(CHICKEN.name)).getByRole('img', { name: 'Non-vegetarian' }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Main Canteen, Block A/)).toBeInTheDocument();
+    expect(screen.getByText(/Tower Mess, Block A/)).toBeInTheDocument();
   });
 
-  it('requests the first active outlet menu and never offers editing controls', async () => {
+  it('ignores a non-campus canteen requested in the URL', async () => {
     signedInAs('student');
-    const adapter = mount('/app/menu', catalog([PANEER]));
+    const adapter = mount(
+      '/app/menu?canteen=another-canteen',
+      catalog([PANEER], undefined, [
+        { ...OUTLET, id: 'another-canteen', name: 'Another Canteen' },
+        OUTLET,
+      ]),
+    );
     await screen.findByRole('heading', { level: 3, name: PANEER.name });
-    expect(menuCalls(adapter)[0]!.url).toBe('/outlets/main-canteen/menu');
+    expect(menuCalls(adapter)[0]!.url).toBe('/outlets/tower-mess/menu');
     expect(screen.queryByRole('switch', { name: /available/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /edit|delete|update/i })).not.toBeInTheDocument();
   });
@@ -151,6 +161,23 @@ describe('student menu', () => {
     mount('/app/menu', catalog([PANEER]));
     expect(screen.getByRole('status', { name: /loading canteen/i })).toBeInTheDocument();
     await screen.findByRole('heading', { level: 3, name: PANEER.name });
+  });
+
+  it('loads only the selected canteen’s menu and clears the previous outlet’s items', async () => {
+    signedInAs('student');
+    const cafe = { ...OUTLET, id: 'd-cafe', name: 'D Cafe' };
+    const cafeDish = { ...PANEER, id: 'cafe-item', outletId: cafe.id, name: 'Veg Sandwich' };
+    const main = catalog([PANEER], undefined, [OUTLET, cafe]);
+    const adapter = mount('/app/menu?canteen=tower-mess', (c) =>
+      c.url === '/outlets/d-cafe/menu' ? listBody([cafeDish]) : main(c),
+    );
+    await screen.findByRole('heading', { name: PANEER.name });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Canteen' }), {
+      target: { value: cafe.id },
+    });
+    expect(await screen.findByRole('heading', { name: cafeDish.name })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: PANEER.name })).not.toBeInTheDocument();
+    expect(menuCalls(adapter).at(-1)?.url).toBe('/outlets/d-cafe/menu');
   });
 
   it('sends category and diet filters to the API and clears them on a second click', async () => {
@@ -391,7 +418,7 @@ describe('admin menu manager', () => {
       const post = adapter.calls.find((c) => c.method === 'post');
       expect(post?.url).toBe('/menu');
       expect(JSON.parse(post!.data as string)).toMatchObject({
-        outletId: 'main-canteen',
+        outletId: 'tower-mess',
         name: 'Masala Dosa',
         category: 'Breakfast',
         pricePaise: 7950,

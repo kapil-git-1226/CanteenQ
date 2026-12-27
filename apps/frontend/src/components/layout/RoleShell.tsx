@@ -5,7 +5,6 @@ import {
   LayoutDashboard,
   LogOut,
   Package,
-  Receipt,
   User,
   UtensilsCrossed,
   type LucideIcon,
@@ -29,8 +28,8 @@ const ICONS: Record<string, LucideIcon> = {
   Menu: BookOpen,
   Stock: Package,
   Pickup: Clock,
+  'Pickup times': CalendarClock,
   Slots: CalendarClock,
-  Orders: Receipt,
 };
 
 const roleLabel: Record<Role, string> = {
@@ -49,14 +48,16 @@ function useSignOut() {
 
 const topLink = ({ isActive }: { isActive: boolean }) =>
   `inline-flex min-h-[44px] items-center rounded-control px-3 text-sm font-medium transition-colors ${
-    isActive ? 'text-maroon' : 'text-ink-soft hover:text-ink'
+    isActive ? 'bg-cream text-maroon' : 'text-ink-soft hover:bg-cream hover:text-ink'
   }`;
 
 function BrandAndUser({ onSignOut }: { onSignOut: () => void }) {
   const user = useAuthStore((s) => s.user);
   return (
-    <div className="flex items-center gap-2">
-      <span className="hidden text-sm text-ink-soft sm:inline">{user?.name}</span>
+    <div className="flex min-w-0 items-center gap-2">
+      <span className="hidden max-w-28 truncate text-sm text-ink-soft lg:inline" title={user?.name}>
+        {user?.name}
+      </span>
       {user?.role === 'student' && <CartButton />}
       <ThemeToggle />
       <Button variant="secondary" onClick={onSignOut} aria-label="Sign out">
@@ -117,7 +118,7 @@ export function RoleShell({ role }: { role: Role }) {
       <header className="border-b border-line bg-paper">
         <div className="mx-auto flex max-w-content items-center justify-between gap-4 px-4 py-3">
           <span className="font-display text-2xl font-semibold text-maroon">CanteenQ</span>
-          <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
+          <nav aria-label="Primary" className="hidden shrink-0 items-center gap-1 md:flex">
             {nav.map((n) => (
               <NavLink key={n.to} to={n.to} end className={topLink}>
                 {n.label}
@@ -145,7 +146,7 @@ export function RoleShell({ role }: { role: Role }) {
                 end
                 className={({ isActive }) =>
                   `flex min-h-[56px] flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium ${
-                    isActive ? 'text-maroon' : 'text-ink-soft'
+                    isActive ? 'bg-cream text-maroon' : 'text-ink-soft'
                   }`
                 }
               >

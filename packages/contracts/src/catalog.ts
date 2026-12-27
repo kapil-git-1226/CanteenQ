@@ -1,8 +1,14 @@
 import { z } from 'zod';
 import { outletIdSchema } from './auth.js';
 
-/** Single pilot outlet, four categories (planning.md section 1 and Phase 2). */
-export const CATEGORIES = ['Breakfast', 'Main Course', 'Snacks', 'Beverages'] as const;
+export const CATEGORIES = [
+  'Breakfast',
+  'Lunch',
+  'Dinner',
+  'Snacks',
+  'Beverages',
+  'Main Course',
+] as const;
 export const categorySchema = z.enum(CATEGORIES);
 export type Category = z.infer<typeof categorySchema>;
 
@@ -50,7 +56,9 @@ export type UpdateOutletRequest = z.infer<typeof updateOutletRequestSchema>;
 const menuItemNameSchema = z.string().trim().min(2).max(120);
 const descriptionSchema = z.string().trim().max(500);
 /** Empty string clears the image; omitted leaves it unchanged (update) or unset (create). */
-const imageUrlInputSchema = z.union([z.literal(''), z.url()]).optional();
+const imageUrlInputSchema = z
+  .union([z.literal(''), z.url(), z.string().regex(/^\/menu-photos\/[a-z0-9-]+\.webp$/)])
+  .optional();
 const pricePaiseSchema = z.number().int().min(0).max(100_000_00);
 const prepTimeMinsSchema = z.number().int().min(0).max(180);
 const dailyStockLimitSchema = z.number().int().min(0).max(10_000).nullable();

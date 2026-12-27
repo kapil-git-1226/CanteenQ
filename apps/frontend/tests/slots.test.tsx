@@ -1,19 +1,20 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import type { Outlet } from '../src/features/catalog/types';
 import type { Slot, SlotConfig } from '../src/features/slots/types';
 import { api } from '../src/lib/api';
 import { useAuthStore } from '../src/store/auth';
+import { useCartStore } from '../src/store/cart';
 import { envelopeError, makeAdapter, signedInAs, type Handler } from './helpers';
 
 const originalAdapter = api.defaults.adapter;
 const TODAY = '2030-06-10';
 
 const OUTLET: Outlet = {
-  id: 'main-canteen',
-  name: 'Main Canteen',
+  id: 'tower-mess',
+  name: 'Tower Mess',
   location: 'Block A',
   timezone: 'Asia/Kolkata',
   openTime: '08:00',
@@ -23,7 +24,7 @@ const OUTLET: Outlet = {
 };
 
 const CONFIG: SlotConfig = {
-  outletId: 'main-canteen',
+  outletId: 'tower-mess',
   openTime: '08:00',
   closeTime: '20:00',
   timezone: 'Asia/Kolkata',
@@ -40,7 +41,7 @@ function slot(n: number, over: Partial<Slot> = {}): Slot {
     `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
   return {
     id: String(n).padStart(24, '0'),
-    outletId: 'main-canteen',
+    outletId: 'tower-mess',
     serviceDate: TODAY,
     startTime: hh(start),
     endTime: hh(start + 15),
@@ -99,6 +100,10 @@ function slotApi(a: Api = {}): Handler {
         },
       };
     }
+    const outlet = (a.outlets ?? [OUTLET]).find((entry) => c.url === `/outlets/${entry.id}`);
+    if (c.method === 'get' && outlet) {
+      return { status: 200, data: { success: true, data: { outlet } } };
+    }
     if (c.method === 'get' && c.url?.endsWith('/slots')) {
       listCalls += 1;
       const date = c.params?.date as string | undefined;
@@ -134,35 +139,41 @@ const radio = (name: RegExp) => screen.findByRole('radio', { name });
 
 beforeEach(() => useAuthStore.getState().clearSession());
 afterEach(() => {
+  vi.restoreAllMocks();
   api.defaults.adapter = originalAdapter;
+  useCartStore.getState().clear();
 });
 
 describe('student pickup times', () => {
-  it('shows each window with its crowd level, places left and why a window is unavailable', async () => {
+  it('shows only bookable windows with their crowd levels and remaining places', async () => {
     signedInAs('student');
     mount('/app/slots', slotApi({ slots: [QUIET, BUSY, CROWDED, FULL, CLOSED, SOON] }));
 
     expect(await radio(/8:00 AM – 8:15 AM, Quiet/)).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /8:15 AM – 8:30 AM, Busy/ })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /8:30 AM – 8:45 AM, Crowded/ })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /8:45 AM – 9:00 AM, Full/ })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /9:00 AM – 9:15 AM, Closed/ })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /9:15 AM – 9:30 AM, Too soon/ })).toBeInTheDocument();
+    expect(screen.getAllByRole('radio')).toHaveLength(3);
     expect(screen.getByText('5 left')).toBeInTheDocument();
-    expect(screen.getByText(/Main Canteen, Block A/)).toBeInTheDocument();
+    expect(screen.getByText(/Tower Mess, Block A/)).toBeInTheDocument();
   });
 
-  it('marks unavailable windows as disabled and does not select them', async () => {
+  it('drops expired windows when the system clock advances even before the server refreshes', async () => {
     signedInAs('student');
-    const adapter = mount('/app/slots', slotApi({ slots: [QUIET, FULL, CLOSED, SOON] }));
-    for (const name of [/Full/, /Closed/, /Too soon/]) {
-      const r = await radio(name);
-      expect(r).toHaveAttribute('aria-disabled', 'true');
-      fireEvent.click(r);
-      expect(r).toHaveAttribute('aria-checked', 'false');
-    }
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2030-06-09T23:49:00Z'));
+    const closing = { ...QUIET, bookingClosesAt: '2030-06-09T23:50:00Z' };
+    const adapter = mount('/app/slots', slotApi({ slots: [closing, BUSY] }));
+    const first = await radio(/8:00 AM/);
+    fireEvent.click(first);
+    await waitFor(() => expect(first).toHaveAttribute('aria-checked', 'true'));
+
+    clock.mockReturnValue(Date.parse('2030-06-09T23:50:00Z'));
+    fireEvent.focus(window);
+
+    expect(screen.queryByRole('radio', { name: /8:00 AM/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /8:15 AM/ })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('no longer available');
     expect(screen.getByText('No window selected yet.')).toBeInTheDocument();
-    expect(listCalls(adapter)).toHaveLength(1); // no re-check for a window that cannot be chosen
+    expect(listCalls(adapter)).toHaveLength(2);
   });
 
   it('selects an available window after re-checking it with the server', async () => {
@@ -196,10 +207,7 @@ describe('student pickup times', () => {
     fireEvent.click(r);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/no longer available/i);
-    expect(screen.getByRole('radio', { name: /8:00 AM – 8:15 AM, Full/ })).toHaveAttribute(
-      'aria-checked',
-      'false',
-    );
+    expect(screen.queryByRole('radio', { name: /8:00 AM – 8:15 AM/ })).not.toBeInTheDocument();
     expect(screen.getByText('No window selected yet.')).toBeInTheDocument();
   });
 
@@ -243,7 +251,7 @@ describe('student pickup times', () => {
     signedInAs('student');
     mount('/app/slots', slotApi({ slots: [] }));
     expect(screen.getByRole('status', { name: /loading canteen/i })).toBeInTheDocument();
-    expect(await screen.findByText(/no pickup windows are available/i)).toBeInTheDocument();
+    expect(await screen.findByText(/no bookable pickup windows left today/i)).toBeInTheDocument();
   });
 
   it('shows an error with retry and recovers', async () => {
@@ -271,12 +279,24 @@ describe('student pickup times', () => {
   it('is reachable from the student navigation and the home page', async () => {
     signedInAs('student');
     mount('/app', slotApi());
-    const nav = (await screen.findAllByRole('link', { name: 'Pickup' }))[0]!;
+    const nav = (await screen.findAllByRole('link', { name: 'Pickup times' }))[0]!;
     expect(nav).toHaveAttribute('href', '/app/slots');
-    expect(screen.getByRole('link', { name: 'See pickup times' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: /^See pickup times/ })).toHaveAttribute(
       'href',
       '/app/slots',
     );
+  });
+
+  it('uses the pickup time selected here at checkout when the student has a cart', async () => {
+    signedInAs('student');
+    useCartStore
+      .getState()
+      .reorder(OUTLET.id, [{ menuItemId: 'dish-1', name: 'Samosa', pricePaise: 2500, qty: 1 }]);
+    mount('/app/slots', slotApi({ slots: [QUIET, BUSY] }));
+    fireEvent.click(await radio(/8:15 AM – 8:30 AM, Busy/));
+    expect(await screen.findByText('Selected: 8:15 AM – 8:30 AM')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: 'Go to checkout' }));
+    expect(await screen.findByText('Pickup: 8:15 AM – 8:30 AM')).toBeInTheDocument();
   });
 });
 
@@ -324,7 +344,7 @@ describe('admin slot settings', () => {
 
     await waitFor(() => {
       const put = adapter.calls.find((c) => c.method === 'put');
-      expect(put?.url).toBe('/outlets/main-canteen/slot-config');
+      expect(put?.url).toBe('/outlets/tower-mess/slot-config');
       expect(JSON.parse(put!.data as string)).toEqual({
         durationMins: 30,
         defaultCapacity: 20,

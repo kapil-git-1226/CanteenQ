@@ -49,7 +49,10 @@ export const itemFormSchema = z.object({
   imageUrl: z
     .string()
     .trim()
-    .refine((v) => v === '' || isHttpUrl(v), 'Enter a valid http(s) link, or leave empty'),
+    .refine(
+      (v) => v === '' || isHttpUrl(v) || /^\/menu-photos\/[a-z0-9-]+\.webp$/.test(v),
+      'Enter a valid http(s) link, or leave empty',
+    ),
 });
 export type ItemFormValues = z.infer<typeof itemFormSchema>;
 

@@ -23,6 +23,7 @@
     "typecheck": "npm run build:packages && npm run typecheck --workspaces --if-present && tsc -p tests/tsconfig.json --noEmit",
     "test": "npm run build:packages && npm run test --workspaces --if-present",
     "seed:demo": "node scripts/seed-demo.mjs",
+    "seed:campus": "node --env-file=.env scripts/seed-campus.mjs",
     "api:generate": "tsx scripts/api-specs.mts",
     "api:check": "tsx scripts/api-specs.mts --check",
     "demo:verify": "node scripts/demo-verify.mjs",
