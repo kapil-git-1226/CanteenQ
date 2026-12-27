@@ -1,0 +1,27 @@
+# Isolated network and volumes with the locally built service images.
+services:
+  mongodb:
+    ports: !override
+      - '127.0.0.1:37017:27017'
+  rabbitmq:
+    ports: !reset []
+  api-gateway:
+    image: canteenq-api-gateway:latest
+    ports: !override
+      - '127.0.0.1:14000:4000'
+  auth-service:
+    image: canteenq-auth-service:latest
+  catalog-service:
+    image: canteenq-catalog-service:latest
+  slot-service:
+    image: canteenq-slot-service:latest
+  order-service:
+    image: canteenq-order-service:latest
+  payment-service:
+    image: canteenq-payment-service:latest
+    environment:
+      PAYMENT_PROVIDER: mock
+  analytics-service:
+    image: canteenq-analytics-service:latest
+  notification-service:
+    image: canteenq-notification-service:latest

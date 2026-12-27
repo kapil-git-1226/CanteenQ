@@ -39,6 +39,7 @@
     "replay:lunch-rush:compare": "tsx scripts/lunch-rush-replay.mts --compare",
     "test:faults": "vitest run --config tests/fault-injection/vitest.config.ts",
     "test:faults:stack": "vitest run --config tests/fault-injection/vitest.stack.config.ts",
+    "demo:failure": "node --env-file=.env --import tsx scripts/failure-demo.mts",
     "dlq": "node scripts/dlq.mjs",
     "test:e2e": "vitest run --config tests/e2e/vitest.config.ts",
     "test:browser": "playwright test --config tests/browser/playwright.config.ts",

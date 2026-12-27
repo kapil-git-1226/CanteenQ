@@ -24,8 +24,13 @@ const env = Object.fromEntries(
     .map((m) => [m[1], m[2]]),
 );
 
+const mongoPort = Number(process.env.DEMO_MONGO_PORT ?? 27017);
+if (!Number.isInteger(mongoPort) || mongoPort < 1 || mongoPort > 65_535) {
+  throw new Error('DEMO_MONGO_PORT must be a valid port number.');
+}
+
 function mongoUri(user, password, db) {
-  return `mongodb://${encodeURIComponent(user)}:${encodeURIComponent(password)}@127.0.0.1:27017/${db}?authSource=${db}&directConnection=true`;
+  return `mongodb://${encodeURIComponent(user)}:${encodeURIComponent(password)}@127.0.0.1:${mongoPort}/${db}?authSource=${db}&directConnection=true`;
 }
 
 const seeds = [

@@ -1,0 +1,88 @@
+{
+  "evidence": "live-disposable-compose",
+  "lastPortion": {
+    "concurrentStudents": 2,
+    "before": {
+      "stock": {
+        "available": 1,
+        "held": 0,
+        "allocated": 0
+      },
+      "pickup": {
+        "held": 0,
+        "booked": 0,
+        "remaining": 10
+      }
+    },
+    "placed": 1,
+    "failed": {
+      "count": 1,
+      "reason": "INSUFFICIENT_STOCK"
+    },
+    "settled": {
+      "stock": {
+        "available": 0,
+        "held": 0,
+        "allocated": 1
+      },
+      "pickup": {
+        "held": 0,
+        "booked": 1,
+        "remaining": 9
+      }
+    },
+    "afterCancellation": {
+      "stock": {
+        "available": 1,
+        "held": 0,
+        "allocated": 0
+      },
+      "pickup": {
+        "held": 0,
+        "booked": 0,
+        "remaining": 10
+      }
+    }
+  },
+  "restart": {
+    "service": "catalog-service",
+    "duringInterruption": {
+      "orderStatus": "PENDING_CHECKOUT",
+      "stock": {
+        "available": 1,
+        "held": 0,
+        "allocated": 0
+      },
+      "pickup": {
+        "held": 1,
+        "booked": 0,
+        "remaining": 9
+      }
+    },
+    "afterRestart": {
+      "orderStatus": "PLACED",
+      "stock": {
+        "available": 0,
+        "held": 0,
+        "allocated": 1
+      },
+      "pickup": {
+        "held": 0,
+        "booked": 1,
+        "remaining": 9
+      }
+    },
+    "afterCancellation": {
+      "stock": {
+        "available": 1,
+        "held": 0,
+        "allocated": 0
+      },
+      "pickup": {
+        "held": 0,
+        "booked": 0,
+        "remaining": 10
+      }
+    }
+  }
+}
