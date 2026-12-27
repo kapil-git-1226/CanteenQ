@@ -8,6 +8,20 @@ export interface CheckoutBody {
   paymentMethod: 'PAY_AT_COUNTER' | 'ONLINE';
 }
 
+export async function recommendPickup(
+  outletId: string,
+  serviceDate: string,
+  items: CheckoutBody['items'],
+  signal: AbortSignal,
+): Promise<string | null> {
+  const res = await api.post<{ data: { recommendedSlotId: string | null } }>(
+    '/orders/pickup-recommendation',
+    { outletId, serviceDate, items },
+    { signal, timeout: 3_000 },
+  );
+  return res.data.data.recommendedSlotId;
+}
+
 /** The key identifies one checkout attempt: retries of the same attempt must send the same key. */
 export async function createOrder(
   body: CheckoutBody,

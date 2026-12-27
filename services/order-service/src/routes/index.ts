@@ -47,6 +47,7 @@ export function createOrderModule(
   publicRouter.get('/api/v1/display/outlets/:outletId/tokens', kitchen.display);
 
   publicRouter.post('/api/v1/orders', ...student, controller.create);
+  publicRouter.post('/api/v1/orders/pickup-recommendation', ...student, controller.recommendPickup);
   // Registered before `/:id`, so "mine" is never read as an order id.
   publicRouter.get('/api/v1/orders/mine', ...student, controller.mine);
   publicRouter.get('/api/v1/orders/:id', bearer, controller.get);

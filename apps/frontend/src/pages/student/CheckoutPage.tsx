@@ -119,7 +119,14 @@ export function CheckoutPage() {
 
           <div className="space-y-3">
             <h2 className="text-2xl">2. Choose a pickup window</h2>
-            {outletId && <SlotPicker outletId={outletId} value={slot} onChange={setSlot} />}
+            {outletId && (
+              <SlotPicker
+                outletId={outletId}
+                value={slot}
+                onChange={setSlot}
+                cartItems={online ? lines : undefined}
+              />
+            )}
           </div>
 
           <div className="card space-y-3 p-4">

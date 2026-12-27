@@ -149,6 +149,8 @@ services:
       NODE_ENV: production
       PORT: '4004'
       SLOT_URL: http://slot-service:4003
+      CATALOG_URL: http://catalog-service:4002
+      PICKUP_KITCHEN_WORKERS: ${PICKUP_KITCHEN_WORKERS:-3}
       JWT_PUBLIC_KEY_PATH: /run/keys/public/access-public.pem
       SERVICE_PUBLIC_KEYS_DIR: /run/keys/public
       SERVICE_PRIVATE_KEY_PATH: /run/secrets/signing-key

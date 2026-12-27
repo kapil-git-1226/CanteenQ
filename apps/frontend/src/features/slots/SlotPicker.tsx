@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Badge, type BadgeTone } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { fadeUp, reducedFade, staggerContainer } from '../../lib/motion';
+import { recommendPickup, type CheckoutBody } from '../orders/api';
 import { useSlots } from './hooks';
 import {
   CROWD_LABEL,
@@ -31,6 +32,7 @@ export interface SlotPickerProps {
   outletId: string;
   value: Slot | null;
   onChange: (slot: Slot | null) => void;
+  cartItems?: Readonly<CheckoutBody['items']> | undefined;
 }
 
 function isBookable(slot: Slot, now: number): boolean {
@@ -45,7 +47,7 @@ function isBookable(slot: Slot, now: number): boolean {
  * Show only bookable windows. The local clock removes expired choices between server refreshes.
  * Re-check with the server before selecting a window.
  */
-export function SlotPicker({ outletId, value, onChange }: SlotPickerProps) {
+export function SlotPicker({ outletId, value, onChange, cartItems }: SlotPickerProps) {
   const reduce = useReducedMotion();
   const [date, setDate] = useState<string | undefined>(undefined);
   const [today, setToday] = useState<string | null>(null);
@@ -72,6 +74,39 @@ export function SlotPicker({ outletId, value, onChange }: SlotPickerProps) {
   const viewingTomorrow = date !== undefined && date === tomorrow;
   const waitingForDay = slots.requestedDate !== date;
   const available = waitingForDay ? [] : slots.slots.filter((slot) => isBookable(slot, now));
+  const serviceDate = waitingForDay ? null : slots.serviceDate;
+  const [recommendation, setRecommendation] = useState<{
+    outletId: string;
+    serviceDate: string;
+    items: typeof cartItems;
+    slotId: string | null;
+  } | null>(null);
+
+  useEffect(() => {
+    if (
+      !serviceDate ||
+      !cartItems?.length ||
+      !slots.slots.some((slot) => isBookable(slot, Date.now()))
+    )
+      return;
+    const controller = new AbortController();
+    const items = cartItems.map(({ menuItemId, qty }) => ({ menuItemId, qty }));
+    void recommendPickup(outletId, serviceDate, items, controller.signal)
+      .catch(() => null)
+      .then((slotId) => {
+        if (!controller.signal.aborted)
+          setRecommendation({ outletId, serviceDate, items: cartItems, slotId });
+      });
+    return () => controller.abort();
+  }, [cartItems, outletId, serviceDate, slots.slots]);
+
+  const currentRecommendation =
+    recommendation?.items === cartItems &&
+    recommendation?.outletId === outletId &&
+    recommendation.serviceDate === serviceDate
+      ? recommendation
+      : null;
+  const recommended = available.find((slot) => slot.id === currentRecommendation?.slotId);
 
   useEffect(() => {
     if (!value) return;
@@ -148,6 +183,27 @@ export function SlotPicker({ outletId, value, onChange }: SlotPickerProps) {
         </p>
       )}
 
+      {available.length > 0 && recommended && (
+        <div className="card flex flex-wrap items-center justify-between gap-3 p-4">
+          <div>
+            <p className="font-semibold">Earliest recommended pickup</p>
+            <p className="text-sm text-ink-soft">
+              {formatWindow(recommended)} · Based on kitchen workload
+            </p>
+          </div>
+          <Button
+            variant="secondary"
+            disabled={checking !== null || value?.id === recommended.id}
+            onClick={() => void choose(recommended)}
+          >
+            {value?.id === recommended.id ? 'Selected' : 'Use recommended time'}
+          </Button>
+        </div>
+      )}
+      {available.length > 0 && currentRecommendation && !recommended && (
+        <p className="text-sm text-ink-soft">Choose any available window below.</p>
+      )}
+
       {slots.status === 'error' && available.length === 0 && (
         <div role="alert" className="card space-y-3 p-6">
           <p className="text-terracotta">{slots.error ?? 'Could not load pickup windows.'}</p>
@@ -217,7 +273,9 @@ export function SlotPicker({ outletId, value, onChange }: SlotPickerProps) {
                 )}
                 <span className="block text-sm font-semibold">{formatWindow(slot)}</span>
                 <span className="mt-2 flex items-center justify-between gap-2">
-                  <Badge tone={CROWD_TONE[slot.crowd]}>{CROWD_LABEL[slot.crowd]}</Badge>
+                  <Badge tone={slot.id === recommended?.id ? 'success' : CROWD_TONE[slot.crowd]}>
+                    {slot.id === recommended?.id ? 'Recommended' : CROWD_LABEL[slot.crowd]}
+                  </Badge>
                   <span className="text-xs text-ink-soft">
                     {checking === slot.id ? 'Checking…' : `${slot.remaining} left`}
                   </span>

@@ -254,6 +254,8 @@ services:
       JWT_PUBLIC_KEY_PATH: /run/keys/public/access-public.pem
       SERVICE_PRIVATE_KEY_PATH: /run/secrets/service-private.pem
       SLOT_URL: http://slot-service:4003
+      CATALOG_URL: http://catalog-service:4002
+      PICKUP_KITCHEN_WORKERS: ${PICKUP_KITCHEN_WORKERS:-3}
       SERVICE_PUBLIC_KEYS_DIR: /run/keys/public
       PICKUP_CODE_SECRET: ${PICKUP_CODE_SECRET:?run npm run env:init to generate PICKUP_CODE_SECRET}
     volumes:

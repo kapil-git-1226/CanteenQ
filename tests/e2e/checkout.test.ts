@@ -30,6 +30,17 @@ beforeAll(async () => {
 });
 
 describe('checkout through the gateway', () => {
+  it('recommends a bookable window without reserving a place', async () => {
+    const advice = await call('POST', '/orders/pickup-recommendation', student, {
+      outletId: fx.outletId,
+      serviceDate: fx.serviceDate,
+      items: [{ menuItemId: fx.itemId, qty: 1 }],
+    });
+    expect(advice.status).toBe(200);
+    const slotId = advice.body.data.recommendedSlotId as string;
+    expect(slotId).toMatch(/^[0-9a-f]{24}$/i);
+    expect(await slotState(slotId)).toMatchObject({ held: 0, booked: 0, remaining: 10 });
+  });
   it('places an order end to end with a token and a pickup code', async () => {
     const slotId = fx.slotIds[0]!;
     const res = await checkout(student, {

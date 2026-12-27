@@ -65,6 +65,15 @@ export const checkoutRequestSchema = z.strictObject({
 });
 export type CheckoutRequest = z.infer<typeof checkoutRequestSchema>;
 
+export const pickupRecommendationRequestSchema = checkoutRequestSchema
+  .pick({ outletId: true, items: true })
+  .extend({ serviceDate: serviceDateLike });
+export type PickupRecommendationRequest = z.infer<typeof pickupRecommendationRequestSchema>;
+
+export const pickupRecommendationSchema = z.object({
+  recommendedSlotId: z.string().nullable(),
+});
+
 export const orderItemDtoSchema = z.object({
   menuItemId: z.string(),
   name: z.string().nullable(),

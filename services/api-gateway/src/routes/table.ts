@@ -159,6 +159,13 @@ export const ROUTES: readonly GatewayRoute[] = [
   // never read as an order id.
   { method: 'post', path: '/api/v1/orders', service: 'order', auth: 'bearer', limiter: 'checkout' },
   {
+    method: 'post',
+    path: '/api/v1/orders/pickup-recommendation',
+    service: 'order',
+    auth: 'bearer',
+    limiter: 'general',
+  },
+  {
     method: 'get',
     path: '/api/v1/orders/mine',
     service: 'order',

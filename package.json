@@ -35,6 +35,8 @@
     "test:coverage": "vitest run --config tests/integration/vitest.coverage.config.ts",
     "test:concurrency": "vitest run --config tests/concurrency/vitest.config.ts",
     "test:load": "tsx scripts/load.mts",
+    "replay:lunch-rush": "tsx scripts/lunch-rush-replay.mts",
+    "replay:lunch-rush:compare": "tsx scripts/lunch-rush-replay.mts --compare",
     "test:faults": "vitest run --config tests/fault-injection/vitest.config.ts",
     "test:faults:stack": "vitest run --config tests/fault-injection/vitest.stack.config.ts",
     "dlq": "node scripts/dlq.mjs",

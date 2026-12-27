@@ -2,6 +2,7 @@ import {
   checkoutRequestSchema,
   idempotencyKeySchema,
   orderListQuerySchema,
+  pickupRecommendationRequestSchema,
 } from '@canteenq/contracts';
 import { AppError, getAuth, getRequestId } from '@canteenq/http-common';
 import type { RequestHandler } from 'express';
@@ -19,6 +20,14 @@ export class OrderController {
 
   private dto = (order: Parameters<typeof toOrderDto>[0], viewerIsOwner: boolean) =>
     toOrderDto(order, { viewerIsOwner, pickupCodeSecret: this.pickupCodeSecret });
+
+  recommendPickup: RequestHandler = async (req, res) => {
+    const body = pickupRecommendationRequestSchema.parse(req.body);
+    const recommendedSlotId = await this.services.pickupRecommendation
+      ?.recommend(body, req.get('authorization') ?? '', getRequestId(req))
+      .catch(() => null);
+    res.json({ success: true, data: { recommendedSlotId: recommendedSlotId ?? null } });
+  };
 
   /** `POST /orders`: accepted asynchronously (202); the outcome is read from the order. */
   create: RequestHandler = async (req, res) => {

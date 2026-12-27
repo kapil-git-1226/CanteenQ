@@ -72,6 +72,7 @@ describe('order-service app (no database touched)', () => {
     const app = buildApp({ logger, checks: [], ctx: await ctx() });
     for (const [method, path] of [
       ['post', '/api/v1/orders'],
+      ['post', '/api/v1/orders/pickup-recommendation'],
       ['get', '/api/v1/orders/mine'],
       ['get', `/api/v1/orders/${ID}`],
       ['post', `/api/v1/orders/${ID}/cancel`],
@@ -86,6 +87,7 @@ describe('order-service app (no database touched)', () => {
       const auth = await bearer(role);
       for (const [method, path] of [
         ['post', '/api/v1/orders'],
+        ['post', '/api/v1/orders/pickup-recommendation'],
         ['get', '/api/v1/orders/mine'],
         ['post', `/api/v1/orders/${ID}/cancel`],
       ] as const) {
@@ -93,6 +95,20 @@ describe('order-service app (no database touched)', () => {
         expect(res.status, `${role} ${path}`).toBe(403);
       }
     }
+  });
+
+  it('returns an empty recommendation when forecast inputs are unconfigured', async () => {
+    const app = buildApp({ logger, checks: [], ctx: await ctx() });
+    const res = await request(app)
+      .post('/api/v1/orders/pickup-recommendation')
+      .set('Authorization', await bearer('student'))
+      .send({
+        outletId: 'tower-mess',
+        serviceDate: '2030-06-10',
+        items: [{ menuItemId: ID, qty: 1 }],
+      });
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual({ recommendedSlotId: null });
   });
 
   it('checkout needs an Idempotency-Key UUID before anything else is looked at', async () => {

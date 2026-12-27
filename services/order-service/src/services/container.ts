@@ -6,6 +6,7 @@ import { SagaRepository } from '../repositories/saga.repository.js';
 import { BacklogGuard } from './backlog-guard.js';
 import { CheckoutService } from './checkout.service.js';
 import { OrderEventsService } from './events.service.js';
+import { PickupRecommendationService } from './pickup-recommendation.service.js';
 import { KitchenService } from './kitchen.service.js';
 import { SagaService } from './saga.service.js';
 
@@ -46,7 +47,14 @@ export function createOrderServices(ctx: OrderContext, clock: () => Date = () =>
     clock,
   );
   const kitchen = new KitchenService(orders, events, clock);
-  return { orders, sagas, counters, events, checkout, saga, kitchen };
+  const pickupRecommendation = ctx.pickupForecast
+    ? new PickupRecommendationService(
+        orders,
+        { ...ctx.pickupForecast, minRemainingMs: config.checkoutMinRemainingMs },
+        clock,
+      )
+    : null;
+  return { orders, sagas, counters, events, checkout, saga, kitchen, pickupRecommendation };
 }
 
 export type OrderServices = ReturnType<typeof createOrderServices>;

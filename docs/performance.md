@@ -3,6 +3,74 @@
 Only measurements taken on this project, with the context needed to read them. Nothing here is a
 production claim.
 
+## Lunch-rush replay baseline
+
+Run `npm run --silent replay:lunch-rush` after installing workspace dependencies. It prints
+deterministic JSON and runs without Docker, credentials, or writes to application data.
+The recorded run is in [lunch-rush-baseline.json](lunch-rush-baseline.json).
+
+This is a **synthetic simulation**. It uses the slot service's actual grid and availability
+functions with the default 15-minute window, 10-order cap, and 10-minute booking cutoff.
+Each request takes the earliest eligible slot in the modeled noon-to-2 PM lunch period.
+Three identical kitchen workers prepare orders in FIFO order once each order enters the
+kitchen queue, 10 minutes before its pickup window. Preparation times and student arrival
+offsets are fixed inputs. Handoff is immediate once both the food and the student are
+present. The replay assumes successful checkout for accepted bookings and excludes stock
+shortages, cancellations, and payment delays.
+
+| Metric                                      |  Fixed capacity |
+| ------------------------------------------- | --------------: |
+| Requests                                    |             114 |
+| Booked                                      |              80 |
+| Unbooked within the lunch period            |              34 |
+| Median and 90th-percentile pickup wait      | 32 min / 62 min |
+| Pickups at or after the booked window ended |        63 of 80 |
+| Pickups at or after 2 PM                    |        27 of 80 |
+
+Pickup wait measures student arrival to handoff, with zero wait when the food is ready
+on arrival. Percentiles use nearest rank over booked orders. The per-window report
+distinguishes orders booked into a window from pickups that actually happened during it.
+
+### Workload-aware comparison
+
+Run `npm run --silent replay:lunch-rush:compare` for both policies. The [recorded
+comparison](lunch-rush-comparison.json) uses the exact same 114 requests, prep times,
+arrival offsets, and kitchen model. The fixed-capacity result matches the saved baseline.
+
+The workload-aware policy checks eligible windows in order. For each candidate, it
+forecasts completion with the existing FIFO kitchen model. It books the earliest window
+where the new order and all existing bookings are forecast to be ready before their
+respective windows end. The 10-order cap and 10-minute cutoff still apply. A request stays
+unbooked if no window passes the check.
+
+| Metric                              | Fixed capacity | Workload-aware |
+| ----------------------------------- | -------------: | -------------: |
+| Orders booked and ultimately served |             80 |             56 |
+| Orders served before 2 PM           |             53 |             56 |
+| Unbooked requests                   |             34 |             58 |
+| Median pickup wait                  |         32 min |          4 min |
+| 90th-percentile pickup wait         |         62 min |         11 min |
+| Late pickups                        |       63 of 80 |        0 of 56 |
+
+Wait percentiles use each policy's admitted orders. The forecaster has the same prep
+durations as the simulated kitchen, so the perfect on-time rate describes this workload
+under exact estimates.
+
+### Live checkout recommendations
+
+Checkout now highlights the earliest bookable slot on the selected day that the forecast
+can fit around existing orders. The estimate uses current catalog prep times multiplied by
+quantities and the outlet's pending, placed, accepted, and preparing orders. It assumes
+one worker per order, a 10-minute prep lead, and conservatively counts the full prep time
+for orders already preparing. Set `PICKUP_KITCHEN_WORKERS` for the order service to the
+number of prep workers to model (3 by default in Compose).
+
+Students can select any available window, including when a forecast times out, cannot
+estimate an item, or finds no suitable window. The recommendation makes no reservation.
+Checkout still checks the booking cutoff and reserves stock and a fixed-capacity slot
+through the existing saga. The model should be calibrated against observed prep times
+before using the estimates as a service target.
+
 ## Distributed load profile (Phase 10)
 
 The load profile runs k6 in Docker against a seeded, disposable Compose project. It exercises

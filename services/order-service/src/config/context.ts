@@ -40,6 +40,7 @@ export interface OrderContext {
   keys: OrderKeys;
   /** Source of slot snapshots; the slot service in production, a fake in tests. */
   slots: SlotSource;
+  pickupForecast?: { catalogUrl: string; slotUrl: string; workers: number };
 }
 
 export function buildOrderConfig(env: Env, serviceName: string = SERVICE_NAME): OrderConfig {
@@ -78,5 +79,14 @@ export async function loadOrderContext(env: Env): Promise<OrderContext> {
       privateKey: await loadPrivateKeyFile(env.SERVICE_PRIVATE_KEY_PATH),
       issuer: SERVICE_NAME,
     }),
+    ...(env.CATALOG_URL
+      ? {
+          pickupForecast: {
+            catalogUrl: env.CATALOG_URL,
+            slotUrl: env.SLOT_URL,
+            workers: env.PICKUP_KITCHEN_WORKERS,
+          },
+        }
+      : {}),
   };
 }

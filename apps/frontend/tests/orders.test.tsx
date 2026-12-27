@@ -185,6 +185,26 @@ describe('adding to the cart', () => {
 });
 
 describe('checkout', () => {
+  it('offers the recommended window and verifies it before selecting', async () => {
+    seedCart();
+    const adapter = mount('/app/checkout', (c) =>
+      c.url === '/orders/pickup-recommendation'
+        ? { status: 200, data: { success: true, data: { recommendedSlotId: SLOT.id } } }
+        : { status: 404 },
+    );
+    expect(await screen.findByText('Earliest recommended pickup')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Use recommended time' }));
+    await waitFor(() => expect(useCartStore.getState().slot?.id).toBe(SLOT.id));
+    expect(adapter.calls.filter((c) => c.url?.endsWith('/slots'))).toHaveLength(2);
+  });
+
+  it('keeps fixed-capacity slots selectable when the recommendation fails', async () => {
+    seedCart();
+    mount('/app/checkout', () => ({ status: 503 }));
+    expect(await screen.findByText('Choose any available window below.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: /Quiet/ }));
+    await waitFor(() => expect(useCartStore.getState().slot?.id).toBe(SLOT.id));
+  });
   it('disables submitting while offline and does not queue the request', async () => {
     seedCart();
     useCartStore.getState().setSlot(SLOT);

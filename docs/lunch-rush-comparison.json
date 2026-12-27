@@ -1,0 +1,204 @@
+{
+  "fixedCapacity": {
+    "evidence": "simulation",
+    "policy": "fixed-capacity",
+    "scenario": {
+      "id": "synthetic-lunch-rush-v1",
+      "lunchStarts": "12:00",
+      "lunchEnds": "14:00",
+      "kitchenWorkers": 3,
+      "prepLeadMinutes": 10,
+      "prepMinutes": [3, 5, 7, 9, 12],
+      "arrivalOffsetsMinutes": [0, 2, 4, 6, 8],
+      "demand": [
+        {
+          "starts": "11:40",
+          "requests": 16,
+          "spacingSeconds": 40
+        },
+        {
+          "starts": "11:55",
+          "requests": 42,
+          "spacingSeconds": 25
+        },
+        {
+          "starts": "12:20",
+          "requests": 36,
+          "spacingSeconds": 35
+        },
+        {
+          "starts": "13:00",
+          "requests": 20,
+          "spacingSeconds": 45
+        }
+      ]
+    },
+    "scheduling": {
+      "durationMins": 15,
+      "defaultCapacity": 10,
+      "cutoffMins": 10
+    },
+    "totals": {
+      "requests": 114,
+      "booked": 80,
+      "unbooked": 34,
+      "pickupWaitMinutes": {
+        "median": 32,
+        "p90": 62
+      },
+      "latePickups": 63,
+      "pickedUpAfterLunch": 27
+    },
+    "byWindow": [
+      {
+        "window": "12:00–12:15",
+        "booked": 10,
+        "pickedUpWithinBookedWindow": 9,
+        "pickupsDuringWindow": 9
+      },
+      {
+        "window": "12:15–12:30",
+        "booked": 10,
+        "pickedUpWithinBookedWindow": 6,
+        "pickupsDuringWindow": 7
+      },
+      {
+        "window": "12:30–12:45",
+        "booked": 10,
+        "pickedUpWithinBookedWindow": 2,
+        "pickupsDuringWindow": 6
+      },
+      {
+        "window": "12:45–13:00",
+        "booked": 10,
+        "pickedUpWithinBookedWindow": 0,
+        "pickupsDuringWindow": 6
+      },
+      {
+        "window": "13:00–13:15",
+        "booked": 10,
+        "pickedUpWithinBookedWindow": 0,
+        "pickupsDuringWindow": 7
+      },
+      {
+        "window": "13:15–13:30",
+        "booked": 10,
+        "pickedUpWithinBookedWindow": 0,
+        "pickupsDuringWindow": 6
+      },
+      {
+        "window": "13:30–13:45",
+        "booked": 10,
+        "pickedUpWithinBookedWindow": 0,
+        "pickupsDuringWindow": 6
+      },
+      {
+        "window": "13:45–14:00",
+        "booked": 10,
+        "pickedUpWithinBookedWindow": 0,
+        "pickupsDuringWindow": 6
+      }
+    ]
+  },
+  "workloadAware": {
+    "evidence": "simulation",
+    "policy": "workload-aware",
+    "scenario": {
+      "id": "synthetic-lunch-rush-v1",
+      "lunchStarts": "12:00",
+      "lunchEnds": "14:00",
+      "kitchenWorkers": 3,
+      "prepLeadMinutes": 10,
+      "prepMinutes": [3, 5, 7, 9, 12],
+      "arrivalOffsetsMinutes": [0, 2, 4, 6, 8],
+      "demand": [
+        {
+          "starts": "11:40",
+          "requests": 16,
+          "spacingSeconds": 40
+        },
+        {
+          "starts": "11:55",
+          "requests": 42,
+          "spacingSeconds": 25
+        },
+        {
+          "starts": "12:20",
+          "requests": 36,
+          "spacingSeconds": 35
+        },
+        {
+          "starts": "13:00",
+          "requests": 20,
+          "spacingSeconds": 45
+        }
+      ]
+    },
+    "scheduling": {
+      "durationMins": 15,
+      "defaultCapacity": 10,
+      "cutoffMins": 10
+    },
+    "totals": {
+      "requests": 114,
+      "booked": 56,
+      "unbooked": 58,
+      "pickupWaitMinutes": {
+        "median": 4,
+        "p90": 11
+      },
+      "latePickups": 0,
+      "pickedUpAfterLunch": 0
+    },
+    "byWindow": [
+      {
+        "window": "12:00–12:15",
+        "booked": 10,
+        "pickedUpWithinBookedWindow": 10,
+        "pickupsDuringWindow": 10
+      },
+      {
+        "window": "12:15–12:30",
+        "booked": 6,
+        "pickedUpWithinBookedWindow": 6,
+        "pickupsDuringWindow": 6
+      },
+      {
+        "window": "12:30–12:45",
+        "booked": 8,
+        "pickedUpWithinBookedWindow": 8,
+        "pickupsDuringWindow": 8
+      },
+      {
+        "window": "12:45–13:00",
+        "booked": 6,
+        "pickedUpWithinBookedWindow": 6,
+        "pickupsDuringWindow": 6
+      },
+      {
+        "window": "13:00–13:15",
+        "booked": 7,
+        "pickedUpWithinBookedWindow": 7,
+        "pickupsDuringWindow": 7
+      },
+      {
+        "window": "13:15–13:30",
+        "booked": 4,
+        "pickedUpWithinBookedWindow": 4,
+        "pickupsDuringWindow": 4
+      },
+      {
+        "window": "13:30–13:45",
+        "booked": 8,
+        "pickedUpWithinBookedWindow": 8,
+        "pickupsDuringWindow": 8
+      },
+      {
+        "window": "13:45–14:00",
+        "booked": 7,
+        "pickedUpWithinBookedWindow": 7,
+        "pickupsDuringWindow": 7
+      }
+    ]
+  }
+}

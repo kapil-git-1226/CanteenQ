@@ -1685,6 +1685,74 @@
         }
       }
     },
+    "/api/v1/orders/pickup-recommendation": {
+      "post": {
+        "tags": ["order"],
+        "summary": "post /orders/pickup-recommendation",
+        "security": [{ "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "outletId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+                  "items": {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "menuItemId": { "type": "string", "minLength": 1, "maxLength": 64 },
+                        "qty": { "type": "integer", "minimum": 1, "maximum": 10 }
+                      },
+                      "required": ["menuItemId", "qty"]
+                    }
+                  },
+                  "serviceDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+                },
+                "required": ["outletId", "items", "serviceDate"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {
+                      "type": "object",
+                      "properties": { "recommendedSlotId": { "type": ["string", "null"] } },
+                      "required": ["recommendedSlotId"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/orders/mine": {
       "get": {
         "tags": ["order"],
