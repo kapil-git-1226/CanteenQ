@@ -126,7 +126,9 @@ describe('kitchen board', () => {
       within(screen.getByRole('list', { name: 'Ready orders' })).getByLabelText('Order token 3'),
     ).toBeInTheDocument();
     expect(screen.getByLabelText('To cook')).toHaveTextContent('4 Samosa'); // READY order not counted
-    expect(adapter.calls[0]!.params).toEqual({ outletId: 'main-canteen' });
+    expect(adapter.calls.find((call) => call.url === '/staff/orders')?.params).toEqual({
+      outletId: 'main-canteen',
+    });
   });
 
   it('advances an order with the version the staff member saw', async () => {

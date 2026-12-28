@@ -16,23 +16,21 @@ import { COLUMNS, groupBySlot, isUrgent, nextAction } from './kitchen';
 const clock = (iso: string) =>
   new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
-/** A short two-tone beep. Browsers only allow it after a click, so it is quietly skipped if blocked. */
-function beep() {
-  try {
-    const Ctx = window.AudioContext;
-    const ctx = new Ctx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.frequency.value = 880;
-    gain.gain.value = 0.08;
-    osc.start();
-    osc.stop(ctx.currentTime + 0.18);
-    void ctx.close();
-  } catch {
-    /* no audio available */
-  }
+/** Play a short alert on the audio context unlocked by the sound toggle. */
+function beep(ctx: AudioContext) {
+  if (ctx.state !== 'running') return;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.frequency.value = 880;
+  gain.gain.value = 0.08;
+  osc.start();
+  osc.stop(ctx.currentTime + 0.18);
+  osc.onended = () => {
+    osc.disconnect();
+    gain.disconnect();
+  };
 }
 
 function OrderCard({
@@ -114,6 +112,14 @@ export function KitchenBoard({ outletId }: { outletId: string }) {
   const reduce = useReducedMotion();
   const [slotFilter, setSlotFilter] = useState<string>('all');
   const [sound, setSound] = useState(false);
+  const audio = useRef<AudioContext | null>(null);
+  useEffect(
+    () => () => {
+      void audio.current?.close().catch(() => undefined);
+      audio.current = null;
+    },
+    [],
+  );
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -133,7 +139,7 @@ export function KitchenBoard({ outletId }: { outletId: string }) {
     const order = board.orders.find((o) => o.id === n.orderId);
     setFlashId(n.orderId);
     setAnnounce(`New order, token ${order?.tokenNumber ?? ''}`);
-    if (sound) beep();
+    if (sound && audio.current) beep(audio.current);
     const t = setTimeout(() => setFlashId(null), 2_500);
     return () => clearTimeout(t);
   }, [board.newest, board.orders, sound]);
@@ -194,9 +200,20 @@ export function KitchenBoard({ outletId }: { outletId: string }) {
         <Button
           variant="secondary"
           aria-pressed={sound}
-          onClick={() => {
-            setSound((s) => !s);
-            if (!sound) beep();
+          onClick={async () => {
+            if (sound) {
+              setSound(false);
+              return;
+            }
+            try {
+              const context = (audio.current ??= new AudioContext());
+              await context.resume();
+              if (audio.current !== context) return;
+              beep(context);
+              setSound(true);
+            } catch {
+              setMessage('Sound could not be enabled in this browser.');
+            }
           }}
         >
           {sound ? <Bell aria-hidden size={16} /> : <BellOff aria-hidden size={16} />}
