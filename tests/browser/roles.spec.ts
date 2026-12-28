@@ -90,6 +90,9 @@ test('staff kitchen loads its role controls', async ({ page }) => {
   await navigate(page, 'Pickup', 'Pickup');
   await navigate(page, 'Stock', 'Stock');
   await navigate(page, 'Kitchen', 'Kitchen');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await navigate(page, 'Pickup', 'Pickup');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
 
 test('admin can navigate to analytics and load the outlet filter', async ({ page }) => {

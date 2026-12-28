@@ -19,7 +19,7 @@ function block(selector: string): string {
 
 describe('design tokens (planning.md 10.1)', () => {
   const light: Record<string, string> = {
-    '--cream': '#faf6ef',
+    '--cream': '#f7f6f3',
     '--paper': '#ffffff',
     '--ink': '#1f1a17',
     '--ink-soft': '#6b625b',
@@ -28,7 +28,7 @@ describe('design tokens (planning.md 10.1)', () => {
     '--saffron': '#d98e04',
     '--olive': '#4f6f3a',
     '--terracotta': '#c4572f',
-    '--line': '#e8dfd2',
+    '--line': '#e6e1dc',
   };
 
   it('defines every light palette value from the spec', () => {
@@ -38,8 +38,8 @@ describe('design tokens (planning.md 10.1)', () => {
     }
   });
 
-  it('defines a dark theme with the #17120F background', () => {
-    expect(block(":root[data-theme='dark']")).toContain('--cream: #17120f;');
+  it('defines a dark theme with the #181517 background', () => {
+    expect(block(":root[data-theme='dark']")).toContain('--cream: #181517;');
   });
 
   it('exposes every token as a Tailwind colour backed by a CSS variable', () => {

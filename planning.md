@@ -315,7 +315,7 @@ A **classic, warm, editorial** look: it should feel like a refined restaurant me
 **Palette (define as CSS variables and Tailwind theme tokens)**
 | Token | Value | Use |
 |---|---|---|
-| `--cream` | `#FAF6EF` | App background |
+| `--cream` | `#F7F6F3` | App background |
 | `--paper` | `#FFFFFF` | Cards |
 | `--ink` | `#1F1A17` | Primary text |
 | `--ink-soft` | `#6B625B` | Secondary text |
@@ -324,9 +324,9 @@ A **classic, warm, editorial** look: it should feel like a refined restaurant me
 | `--saffron` | `#D98E04` | Accent, highlights, ratings |
 | `--olive` | `#4F6F3A` | Success / veg indicator |
 | `--terracotta` | `#C4572F` | Warning / non-veg indicator / destructive |
-| `--line` | `#E8DFD2` | Borders/dividers |
+| `--line` | `#E6E1DC` | Borders/dividers |
 
-Support a **dark mode** (deep brown/charcoal background `#17120F`, same accents slightly lightened) via a theme toggle persisted in localStorage.
+Support a **dark mode** (warm charcoal background `#181517`, same accents slightly lightened) via a theme toggle persisted in localStorage.
 
 **Typography**
 - Display/headings: **Playfair Display** (serif, classic).

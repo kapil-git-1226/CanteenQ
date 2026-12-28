@@ -37,7 +37,7 @@ export function Button({
       {...rest}
     >
       {loading && <Spinner label="Please wait" />}
-      <span>{children}</span>
+      <span className="inline-flex items-center justify-center gap-2">{children}</span>
     </motion.button>
   );
 }

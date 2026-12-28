@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  ChartNoAxesCombined,
   CalendarClock,
   Clock,
   LayoutDashboard,
@@ -30,6 +31,7 @@ const ICONS: Record<string, LucideIcon> = {
   Pickup: Clock,
   'Pickup times': CalendarClock,
   Slots: CalendarClock,
+  Analytics: ChartNoAxesCombined,
 };
 
 const roleLabel: Record<Role, string> = {
@@ -46,10 +48,24 @@ function useSignOut() {
   };
 }
 
-const topLink = ({ isActive }: { isActive: boolean }) =>
-  `inline-flex min-h-[44px] items-center rounded-control px-3 text-sm font-medium transition-colors ${
-    isActive ? 'bg-cream text-maroon' : 'text-ink-soft hover:bg-cream hover:text-ink'
-  }`;
+const topLink =
+  'workspace-link inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-control px-3 text-sm font-medium transition-colors';
+
+function WorkspaceBrand({ role }: { role: Role }) {
+  return (
+    <div className="flex shrink-0 items-center gap-2.5">
+      <span className="workspace-mark grid size-9 place-items-center rounded-control">
+        <UtensilsCrossed size={18} aria-hidden />
+      </span>
+      <div className="leading-tight">
+        <span className="block font-display text-xl font-semibold text-ink">CanteenQ</span>
+        {role !== 'student' && (
+          <span className="block text-xs text-ink-soft">{roleLabel[role]}</span>
+        )}
+      </div>
+    </div>
+  );
+}
 
 function BrandAndUser({ onSignOut }: { onSignOut: () => void }) {
   const user = useAuthStore((s) => s.user);
@@ -81,25 +97,25 @@ export function RoleShell({ role }: { role: Role }) {
       <div className="min-h-screen bg-cream text-ink md:grid md:grid-cols-[240px_1fr]">
         <SkipLink />
         <aside className="border-b border-line bg-paper md:min-h-screen md:border-b-0 md:border-r">
-          <div className="flex items-center justify-between px-4 py-3 md:block">
-            <span className="font-display text-2xl font-semibold text-maroon">CanteenQ</span>
-            <p className="hidden text-xs uppercase tracking-wide text-ink-soft md:mt-1 md:block">
-              {roleLabel.admin}
-            </p>
+          <div className="px-4 py-4 md:mb-3">
+            <WorkspaceBrand role={role} />
           </div>
-          <nav aria-label="Admin" className="flex gap-1 px-2 pb-2 md:flex-col md:px-3">
+          <nav
+            aria-label="Admin"
+            className="flex gap-1 overflow-x-auto px-2 pb-2 md:flex-col md:px-3"
+          >
             {nav.map((n) => {
               const Icon = ICONS[n.label] ?? LayoutDashboard;
               return (
                 <NavLink key={n.to} to={n.to} end className={topLink}>
-                  <Icon aria-hidden size={18} className="mr-2" />
+                  <Icon aria-hidden size={18} />
                   {n.label}
                 </NavLink>
               );
             })}
           </nav>
         </aside>
-        <div>
+        <div className="min-w-0">
           <header className="flex justify-end border-b border-line bg-paper px-4 py-3">
             <BrandAndUser onSignOut={signOut} />
           </header>
@@ -116,9 +132,16 @@ export function RoleShell({ role }: { role: Role }) {
     <div className={`min-h-screen bg-cream text-ink ${staff ? '' : 'pb-20 md:pb-0'}`}>
       <SkipLink />
       <header className="border-b border-line bg-paper">
-        <div className="mx-auto flex max-w-content items-center justify-between gap-4 px-4 py-3">
-          <span className="font-display text-2xl font-semibold text-maroon">CanteenQ</span>
-          <nav aria-label="Primary" className="hidden shrink-0 items-center gap-1 md:flex">
+        <div className="mx-auto flex max-w-content flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3">
+          <WorkspaceBrand role={role} />
+          <nav
+            aria-label="Primary"
+            className={
+              staff
+                ? 'order-last flex w-full items-center gap-1 overflow-x-auto md:order-none md:w-auto'
+                : 'hidden shrink-0 items-center gap-1 md:flex'
+            }
+          >
             {nav.map((n) => (
               <NavLink key={n.to} to={n.to} end className={topLink}>
                 {n.label}
